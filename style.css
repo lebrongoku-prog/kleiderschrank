@@ -1,7 +1,9 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 /* Aufbau wie in FitTrack: body durchsichtig, dahinter zwei feste Verlaufsebenen bis unter die Statusleiste.
-   Kein min-height:100vh: das ist je nach Statusleiste höher als der sichtbare Bereich und schiebt die Tableiste hinaus. */
-html{background:#0b1118}html,body{height:100%;width:100%;overflow:hidden}
+   Höhe: Mit durchsichtiger Statusleiste startet iOS die App um deren Höhe zu kurz (Streifen unten) und wächst erst auf den ganzen
+   Bildschirm, wenn html/body 100vh hoch sind (github.com/LivingSparks10/ios-pwa-status-bar-gap). Mit fester Leiste wäre 100vh zu hoch
+   und die Tableiste rutschte hinaus. min() trifft beides: ohne Abstand oben (fest, Safari, Laptop) bleibt es bei 100%. */
+html{background:#0b1118}html,body{height:100%;height:min(100vh,calc(100% + env(safe-area-inset-top,0px)));width:100%;overflow:hidden}
 body{margin:0;background:transparent;color:#fff;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
 button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
 button{transition:transform .06s}button:active{transform:scale(.96)}:focus-visible{outline:3px solid #fff;outline-offset:2px}

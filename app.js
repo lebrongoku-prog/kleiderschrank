@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=9';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=9';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=9';
-import * as drive from './drive.js?v=9';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=10';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=10';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=10';
+import * as drive from './drive.js?v=10';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -405,16 +405,16 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
 // Statusleiste: iOS legt beim Anlegen des Symbols fest, ob sie durchsichtig ist (black-translucent), die Seite kann das später nicht ändern.
-//  durchsichtig: Verlauf bis ganz oben wie in FitTrack. Fehlt iOS dafür unten ein Streifen (WebKit 313800): .streifen
+//  durchsichtig: Verlauf bis ganz oben wie in FitTrack. iOS startet dabei zu kurz und wächst dank der Höhe in style.css innert 1 s. Bleibt es zu kurz (WebKit 313800): .streifen
 //  fest: Balken in der Seitenfarbe beim Start (WebKit 301994): .festbalken
 // Der Rand bleibt in beiden Fällen in der Startfarbe RAND stehen, die Tabs laufen dort als neutraler Schatten hinein. #app nie verlängern.
 const RAND = '#0b1118'; let leisteArt = '';
 function hoehe() {
   const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, voll = Math.max(screen.width, screen.height), hoch = innerHeight > innerWidth, app0 = !!navigator.standalone && hoch;
-  const fest = app0 && oben < 1, fehlt = voll - innerHeight, streifen = app0 && oben > 20 && fehlt > 1 && fehlt < 120; leisteArt = !app0 ? '' : `Statusleiste ${fest ? 'fest' : 'durchsichtig'} (${innerHeight} von ${voll}, oben ${Math.round(oben)})`;
+  const fest = app0 && oben < 1, fehlt = voll - innerHeight, streifen = app0 && oben > 20 && fehlt > 1 && fehlt < 120 && performance.now() > 2500; leisteArt = !app0 ? '' : `Statusleiste ${fest ? 'fest' : 'durchsichtig'} (${innerHeight} von ${voll}, oben ${Math.round(oben)})`;
   const alt = app.className; for (const e of [document.documentElement, app]) { e.classList.toggle('festbalken', fest); e.classList.toggle('streifen', streifen); } if (app.className !== alt) hintergrund(NR(tab));
 }
-hoehe(); addEventListener('resize', hoehe);
+hoehe(); addEventListener('resize', hoehe); setTimeout(hoehe, 2600);
 new ResizeObserver(() => { hoehe(); zeichnen(); }).observe(app);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !bereit) return; standZeigen(); if (drive.verbunden() && Date.now() - letzterSync > 60000) allesHolen(); });
 
