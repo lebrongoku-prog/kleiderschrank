@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Schrank">
+<meta name="theme-color" content="#17162a">
+<meta name="robots" content="noindex">
+<title>Kleiderschrank</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' blob:; connect-src 'self' https://www.googleapis.com https://accounts.google.com https://oauth2.googleapis.com; frame-src https://accounts.google.com; base-uri 'self'; form-action 'self'">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Kleiderschrank</h1>
+  <p id="konto">Nicht angemeldet</p>
+</header>
+<main>
+  <button id="anmelden" class="haupt" type="button" disabled>Mit Google anmelden</button>
+  <p id="meldung" role="status"></p>
+  <section id="bereich" hidden>
+    <div class="knoepfe">
+      <button id="laden" type="button">Neu laden</button>
+    </div>
+    <p id="leer" hidden>Lege deine Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann auf «Neu laden».</p>
+    <ul id="fotos"></ul>
+  </section>
+</main>
+<footer>Verbindungstest, Version 2</footer>
+</body>
+</html>
