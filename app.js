@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=17';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=17';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=17';
-import * as drive from './drive.js?v=17';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=18';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=18';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=18';
+import * as drive from './drive.js?v=18';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -97,7 +97,10 @@ const inArbeit = new Set();
 async function dreiAlle(l) { l = l.filter(Boolean); const s = l.map(signatur); s.forEach((x) => inArbeit.add(x)); try { const aus = {}; for (const t of l) aus[platz(t.kat)] = await dreiFuer(t); return aus; } finally { s.forEach((x) => inArbeit.delete(x)); } }
 let kleidNr = 0;
 async function ankleiden(wippen) { const nr = ++kleidNr; try { const d = await dreiAlle(ZONEN.map((z) => T(an[z]))); if (nr === kleidNr) A.anziehen(d, wippen); } catch (e) { if (nr === kleidNr) melde(e.message); } }
-function tragen(neu) { an = sauber(neu); schreibe('ks_an', an); ankleiden(true); }
+// Jede Änderung am Avatar merkt sich den Stand davor. «Rückgängig» geht Schritt für Schritt zurück, auch nach einem Neustart.
+let verlauf = lies('ks_verlauf', []); if (!Array.isArray(verlauf)) verlauf = [];
+const anders = (x) => x && typeof x === 'object' && ZONEN.some((z) => (sauber(x)[z] || null) !== (sauber(an)[z] || null));
+function tragen(neu) { if (anders(neu)) { verlauf = [...verlauf, sauber(an)].slice(-30); schreibe('ks_verlauf', verlauf); } an = sauber(neu); schreibe('ks_an', an); ankleiden(true); }
 
 // Vorschaubilder am Avatar: einmal rechnen, dann auf dem Gerät behalten
 const bilder = new Map(), schlange = new Map(); let rechnet = false;
@@ -165,10 +168,17 @@ let uhr, rueck = null; const melde = (t, f = null) => { const h = $('#hinweis');
 const stand = () => fortschritt ? ['laeuft', fortschritt] : !drive.verbunden() ? ['aus', offen ? 'Nicht verbunden, Änderungen nur auf diesem Gerät. Mit Google verbinden' : 'Nicht verbunden. Mit Google verbinden'] : offen ? ['laeuft', 'Wird gespeichert'] : ['an', 'Alles gespeichert. Neu abgleichen'];
 const wolke = () => { const [k, t] = stand(); return B('wolke', '', I.wolke + '<i></i>', 'rund wolke ' + k, `aria-label="${esc(t)}" title="${esc(t)}"`); };
 function standZeigen() { const [k, t] = stand(); for (const w of ui.querySelectorAll('.wolke')) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt && !fotos.size); } // Text nur beim allerersten Laden, sonst pulsiert der Punkt an der Wolke
-const leiste = () => `<nav class="leiste glas" aria-label="Bereiche">${TABS.map(([v, n]) => B('tab', v, `${I[v]}<span>${n}</span>`, '', `aria-label="${n}" ` + P(tab === v))).join('')}</nav>`;
+const leiste = () => `<nav class="leiste glas" aria-label="Bereiche"><i class="gleiter"></i>${TABS.map(([v, n]) => B('tab', v, `${I[v]}<span>${n}</span>`, '', `aria-label="${n}"`)).join('')}</nav>`;
+// Wie in FitTrack gleitet die gefüllte Pille per CSS an die Stelle --i: beim Wischen ab der Hälfte, beim Antippen sofort.
+// Wurde die Leiste neu gezeichnet (Laptop), startet sie an der alten Stelle.
+let leisteAlt = null, leisteI = 0;
+function leisteMarkieren() {
+  const l = $('.leiste', ui), i = NR(tab); if (!l) return; if (l !== leisteAlt) { l.style.setProperty('--i', leisteAlt ? leisteI : i); if (leisteAlt) l.firstElementChild.getBoundingClientRect(); leisteAlt = l; }
+  l.style.setProperty('--i', i); leisteI = i; for (const b of l.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tab);
+}
 const filterKnopf = (b) => { const n = anzahl(b); return B('filter', b, I.filter + (n ? `<em>${n}</em>` : ''), 'rund' + (n ? ' aktiv' : ''), `aria-label="${n ? 'Filter, ' + n + ' aktiv' : 'Filtern'}"`); }, einstKnopf = () => B('einst', '', I.rad, 'rund', 'aria-label="Einstellungen"');
 const nichts = (b) => `<p class="satz">Nichts passt zu diesem Filter.</p>${B('fleer', b, 'Filter zurücksetzen', 'neben')}`;
-const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), leeren = () => Object.keys(sauber(an)).length ? B('leeren', '', I.zurueck + 'Zurücksetzen', 'leeren glas') : '';
+const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), rueckKnopf = () => verlauf.some(anders) ? B('vorher', '', I.zurueck + 'Rückgängig', 'leeren glas') : '';
 // Horizontaler Reiter mit Liste
 const balken = () => `<div class="balken reihe glas"><i class="feld"></i>${[{ id: 'Outfits', name: 'Outfits' }, ...kats()].map((k) => B('kat', k.id, esc(k.name), '', P(kat === k.id))).join('')}</div>`;
 function auswahl() {
@@ -189,7 +199,7 @@ function seite() {
     const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? '' : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
     if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest(tab)}</div></div>`;
     const j = jetzt();
-    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${leeren()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
+    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${rueckKnopf()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
   }
   return null; // Handy: drei Seiten nebeneinander, siehe handySeite
 }
@@ -199,7 +209,7 @@ const kopf = (b, knoepfe) => `<header class="kopf"><h1>${I[b]}<span class="nur-v
 function handySeite(b) {
   if (b !== 'anziehen') return `${kopf(b, filterKnopf(b) + (b === 'schrank' ? einstKnopf() : ''))}${rest(b)}`;
   const { html } = auswahl(), etwas = Object.keys(sauber(an)).length > 0;
-  return `${kopf(b, etwas && !jetzt() ? B('speichern', '', 'Speichern', 'kopfsichern') : '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${leeren()}</div></div>`;
+  return `${kopf(b, etwas && !jetzt() ? B('speichern', '', 'Speichern', 'kopfsichern') : '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${rueckKnopf()}</div></div>`;
 }
 // ── Tableiste wie in FitTrack ──
 // Startet minimiert. Runterscrollen und Tabwechsel minimieren, nur ein Tipp auf den leeren Hintergrund schaltet um.
@@ -223,7 +233,7 @@ function hintergrund(p) {
   if (app.classList.contains('festbalken') || app.classList.contains('streifen')) { document.documentElement.style.backgroundColor = ''; $('meta[name=theme-color]').content = RAND; }
   else if (document.documentElement.style.backgroundColor !== f) { document.documentElement.style.backgroundColor = f; $('meta[name=theme-color]').content = f; }
 }
-function tabSetzen(v) { tab = v; app.dataset.tab = v; for (const b of ui.querySelectorAll('.leiste button')) b.setAttribute('aria-pressed', b.dataset.v === v); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
+function tabSetzen(v) { tab = v; app.dataset.tab = v; leisteMarkieren(); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
 function gewischt() {
   const w = tabs?.clientWidth; if (!w || breit) return; const p = tabs.scrollLeft / w, n = TABS[Math.max(0, Math.min(TABS.length - 1, Math.round(p)))][0];
   hintergrund(p); if (n !== tab) tabSetzen(n);
@@ -283,7 +293,7 @@ function zeichnen() {
     if (!fahrt) { const z = NR(tab) * tabs.clientWidth; if (Math.abs(tabs.scrollLeft - z) > 1) tabs.scrollLeft = z; hintergrund(NR(tab)); }
   }
   if (fok && !document.activeElement?.dataset?.a) [...ui.querySelectorAll('button')].find((b) => b.dataset.a === fok[0] && b.dataset.v === fok[1] && !b.closest('[inert]'))?.focus({ preventScroll: true });
-  feldSetzen(feldVor); lage(); standZeigen(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
+  leisteMarkieren(); feldSetzen(feldVor); lage(); standZeigen(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
 }
 function lage() {
   const b = $('.buehne', ui); A.zeigen(!!b); if (!b) return;
@@ -424,7 +434,7 @@ const TUN = {
   },
   tragen(v) { const s = platz(T(v).kat); tragen({ ...an, [s]: an[s] === v ? null : v }); }, leer(v) { tragen({ ...an, [v]: null }); },
   outfit(v) { tragen(daten.outfits[v].an); if (!breit) { kat = 'Outfits'; fahre('anziehen'); } },
-  leeren() { const vor = an; tragen({}); melde('Alles ausgezogen', () => tragen(vor)); }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); },
+  vorher() { let x; do x = verlauf.pop(); while (x && !anders(x)); schreibe('ks_verlauf', verlauf); if (x) { an = sauber(x); schreibe('ks_an', an); ankleiden(true); } }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); },
   wolke() { if (drive.verbunden()) { allesHolen(true); return; } drive.anmelden().then(() => { zeichnen(); allesHolen(true); }, stoerung); },
   neu(v) { const p = vorschlaege().find(([a]) => a.id === v); if (p) form = { art: 'teil', t: entwurf(p) }; },
   alleNeu() { const l = [...vorschlaege()]; for (const p of l) aufnehmen(entwurf(p)); ankleiden(true); melde(l.length + ' Teile sind im Schrank'); },
@@ -448,7 +458,7 @@ const TUN = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
-function aufleuchten(a, v) { if (a === 'kat' || a === 'seite') return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
+function aufleuchten(a, v) { if (a === 'kat' || a === 'seite' || a === 'tab') return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
 document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const k = e.target.dataset.neu, feld = k && $('#neu-' + k), name = feld?.value.trim(); if (!k) return; if (!name) return feld.focus();

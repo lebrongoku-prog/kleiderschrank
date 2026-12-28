@@ -49,7 +49,9 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .leiste{background:linear-gradient(150deg,rgba(var(--glas),.8),rgba(var(--glas),.54) 48%,rgba(var(--glas),.66));position:absolute;z-index:3;bottom:var(--su);left:50%;width:calc(100% - 28px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:30px;transition:width .25s cubic-bezier(.4,0,.2,1)}
 .leiste span{overflow:hidden;white-space:nowrap;max-height:19px;max-width:90px;transition:max-height .25s cubic-bezier(.4,0,.2,1),max-width .25s cubic-bezier(.4,0,.2,1),margin .25s,opacity .18s}
 .mini .leiste{width:176px}.mini .leiste span{max-height:0;opacity:0}
-.leiste button{flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:height .25s cubic-bezier(.4,0,.2,1),padding .25s;border-radius:26px;font-size:13px;font-weight:600}.leiste button[aria-pressed=true]{background:var(--akz);color:#fff}
+.leiste button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:height .25s cubic-bezier(.4,0,.2,1),padding .25s,color .3s cubic-bezier(.4,0,.2,1);border-radius:26px;font-size:13px;font-weight:600}.leiste button[aria-pressed=true]{color:#fff}
+/* Gefüllte Pille, gleitet wie in FitTrack (.3s) zum neuen Tab und wechselt dabei die Farbe. Alle Knöpfe sind gleich breit. */
+.leiste .gleiter{position:absolute;z-index:0;pointer-events:none;top:4px;bottom:4px;left:4px;width:calc((100% - 12px)/3);transform:translateX(calc(var(--i,0)*(100% + 2px)));border-radius:26px;background:var(--akz);transition:transform .3s cubic-bezier(.4,0,.2,1),background-color .3s cubic-bezier(.4,0,.2,1)}
 
 /* Outfits und Schrank */
 .chip{min-height:44px;padding:0 15px;border-radius:22px;background:rgba(255,255,255,.75);font-weight:600;white-space:nowrap}.chip[aria-pressed=true]{background:var(--akz);color:#fff}
@@ -73,7 +75,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 #app:not(.breit) .inhalt{padding-bottom:calc(84px + var(--su))}
 
 /* Laptop */
-.breit .kopf{padding:calc(20px + var(--so)) 28px 14px;gap:12px}.breit .kopf h1{font-size:32px}.breit .leiste{position:static;width:auto;transform:none}.breit .leiste button{flex:none;flex-direction:row;height:46px;padding:0 20px;font-size:15px}.breit .leiste span{max-height:none;margin-left:8px}.breit.mini .leiste button{padding:0 16px}.breit.mini .leiste span{max-width:0;margin-left:0}
+.breit .kopf{padding:calc(20px + var(--so)) 28px 14px;gap:12px}.breit .kopf h1{font-size:32px}.breit .leiste{position:relative;bottom:auto;left:auto;width:auto;transform:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.breit .leiste button{flex:none;flex-direction:row;height:46px;padding:0 20px;font-size:15px}.breit .leiste span{max-height:none;margin-left:8px}.breit.mini .leiste button{padding:0 16px}.breit.mini .leiste span{max-width:0;margin-left:0}
 .breit .balken{align-self:flex-start;margin:0 28px;border-radius:18px}.breit .balken button{padding:0 22px;font-size:23px;border-radius:14px}
 .breit .mitte{padding:16px 28px 26px;gap:16px}.breit .liste{flex:0 0 clamp(230px,27%,350px);padding:8px}.breit .liste button{min-height:66px;padding:6px 14px 6px 16px;font-size:18px}.breit .liste img{width:44px;height:56px}.breit .liste p{padding:10px 16px}
 .trag{flex:0 0 clamp(240px,25%,320px);align-self:flex-start;max-height:100%;padding:18px;display:flex;flex-direction:column;gap:10px}.trag h2{font-size:21px;line-height:1.2}.trag>p{margin-top:-6px}
@@ -83,7 +85,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 /* Angetipptes Element leuchtet kurz in der Tab-Farbe auf (auf farbigen Knöpfen hell) */
 .tipp:not(.mehr,.rund){position:relative}.karte .mehr.tipp{position:absolute}.kopf .rund.tipp{position:relative}
 .tipp::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--akz);opacity:0;pointer-events:none;animation:tipp .18s ease-out}
-.teil.tipp{border-radius:14px}.haupt.tipp::after,.leiste .tipp::after,.chip[aria-pressed=true].tipp::after{background:#fff}
+.teil.tipp{border-radius:14px}.haupt.tipp::after,.chip[aria-pressed=true].tipp::after{background:#fff}
 @keyframes tipp{0%{opacity:.42}30%{opacity:.36}100%{opacity:0}}
 
 /* Blatt und Hinweis */
