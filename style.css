@@ -144,3 +144,6 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 .breit .gross .rund{position:fixed!important;right:20px;top:20px}
 #blatt section>*{flex-shrink:0}
 @media(prefers-reduced-motion:reduce){.wende{transition:none}}
+#blatt .loeschrot{color:#b91c1c}
+/* Nach unten wischen schliesst: kein Gummiband im Fenster, das die Geste schluckt */
+#blatt.mitgross section{overscroll-behavior:none}

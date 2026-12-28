@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=16';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=16';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=16';
-import * as drive from './drive.js?v=16';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=17';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=17';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=17';
+import * as drive from './drive.js?v=17';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -318,7 +318,7 @@ function zeigeBlatt() {
     h = `<input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
       <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${tagWahl((x) => t.tags.includes(x), 'ftag')}
       ${t.hinten ? `<h3>Fotos</h3><div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
-      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
+      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben loeschrot') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
   } else if (form.art === 'filter') {
     const b = form.tab, f = filter[b], n = (b === 'schrank' ? teile() : outfits()).filter((x) => ok(x, b)).length, was = b === 'schrank' ? (n === 1 ? 'Teil' : 'Teile') : n === 1 ? 'Outfit' : 'Outfits';
     h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}<div class="knoepfe">${anzahl(b) ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
@@ -326,11 +326,33 @@ function zeigeBlatt() {
   const alt = $('.gross', blatt); blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter' }[form.art] || 'Outfit speichern'}">${h}</section>`;
   if (form.art !== 'teil') return; const gleiche = alt?.dataset.key === grossKey(form.t); if (!gleiche) wendung = 0; blatt.prepend(gleiche ? alt : grossBauen(form.t)); seiteZeigen();
 }
-{ let x0 = 0, zieht = false; // ziehen dreht mit dem Finger, loslassen rastet ein, antippen dreht um
-  blatt.addEventListener('pointerdown', (e) => { if (!e.target.closest('.gross') || e.target.closest('button') || !form?.t?.hinten) return; zieht = true; x0 = e.clientX; });
-  addEventListener('pointermove', (e) => { if (zieht) wenden(wendung + (e.clientX - x0) * .6, false); });
-  addEventListener('pointerup', (e) => { if (!zieht) return; zieht = false; const d = e.clientX - x0; wendung += Math.abs(d) < 8 ? 180 : Math.abs(d) > 40 ? Math.sign(d) * 180 : 0; seiteZeigen(); });
-  addEventListener('pointercancel', () => { if (zieht) { zieht = false; seiteZeigen(); } }); }
+// Gesten im Teil-Blatt: Bild seitlich ziehen oder antippen dreht um, nach unten wischen schliesst. Im Fenster darunter
+// schliesst der Wisch nur, wenn es ganz oben steht, sonst wird normal gescrollt.
+{ let g = null, uhrZu; // g: laufende Geste, achse 'x' dreht, 'y' schiebt das Blatt
+  const schiebe = (y, weich) => { blatt.style.transition = weich ? 'transform .24s cubic-bezier(.3,.7,.2,1)' : 'none'; blatt.style.transform = y ? `translateY(${y}px)` : ''; };
+  const beginn = (e, bild) => { g = { x: e.clientX, y: e.clientY, bild, achse: '', vy: 0, ly: e.clientY, lt: e.timeStamp }; };
+  const weiter = (e) => {
+    const dx = e.clientX - g.x, dy = e.clientY - g.y, dt = e.timeStamp - g.lt; if (dt > 0) { g.vy = (e.clientY - g.ly) / dt; g.ly = e.clientY; g.lt = e.timeStamp; }
+    if (!g.achse && Math.hypot(dx, dy) > 8) g.achse = Math.abs(dx) >= Math.abs(dy) ? 'x' : dy > 0 ? 'y' : 'nichts';
+    if (g.achse === 'y') schiebe(Math.max(0, dy)); else if (g.achse === 'x' && g.bild && form?.t?.hinten) wenden(wendung + dx * .6, false);
+  };
+  const ende = (e, abbruch) => {
+    const { achse, bild, vy, x, y, lt } = g, dx = e.clientX - x, dy = e.clientY - y; g = null;
+    if (achse === 'y') {
+      if (abbruch || !(dy > 110 || (dy > 30 && vy > .5 && e.timeStamp - lt < 80))) return schiebe(0, true);
+      document.activeElement?.blur?.(); schiebe(blatt.clientHeight, true); const f = form; clearTimeout(uhrZu);
+      uhrZu = setTimeout(() => { schiebe(0); if (form === f) { form = null; zeichnen(); zeigeBlatt(); } }, 240); return;
+    }
+    if (!bild || !form?.t?.hinten) return; if (!abbruch) wendung += !achse ? 180 : achse === 'x' && Math.abs(dx) > 40 ? Math.sign(dx) * 180 : 0; seiteZeigen();
+  };
+  blatt.addEventListener('pointerdown', (e) => { if (!g && e.isPrimary && form?.art === 'teil' && e.target.closest('.gross') && !e.target.closest('button')) beginn(e, true); });
+  addEventListener('pointermove', (e) => { if (g?.bild && e.isPrimary) weiter(e); });
+  addEventListener('pointerup', (e) => { if (g?.bild && e.isPrimary) ende(e); });
+  addEventListener('pointercancel', (e) => { if (g?.bild && e.isPrimary) ende(e, true); });
+  const finger = (e) => ({ clientX: e.changedTouches[0].clientX, clientY: e.changedTouches[0].clientY, timeStamp: e.timeStamp });
+  blatt.addEventListener('touchstart', (e) => { const s = e.target.closest('section'); if (!g && s && form?.art === 'teil' && e.touches.length === 1 && s.scrollTop <= 0) beginn(finger(e), false); }, { passive: true });
+  blatt.addEventListener('touchmove', (e) => { if (!g || g.bild) return; weiter(finger(e)); if (g.achse === 'y') { if (e.cancelable) e.preventDefault(); } else if (g.achse) g = null; }, { passive: false });
+  blatt.addEventListener('touchend', (e) => { if (g && !g.bild) ende(finger(e)); }); blatt.addEventListener('touchcancel', (e) => { if (g && !g.bild) ende(finger(e), true); }); }
 
 // ── Einstellungen: Vollbildseite von rechts wie in FitTrack ──
 // ── App-Version wie in FitTrack ──
