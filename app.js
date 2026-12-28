@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=24';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=24';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=24';
-import * as drive from './drive.js?v=24';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=25';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=25';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=25';
+import * as drive from './drive.js?v=25';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -37,9 +37,13 @@ const schreibe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); }
 const texte = (l) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 40)))] : [];
 const anPruefen = (o) => Object.fromEntries([...ZONEN, 'auf'].filter((z) => typeof o?.[z] === 'string' && o[z]).map((z) => [z, o[z].slice(0, 600)]));
 const offenPruefen = (o) => { if (!o || !['foto', 'mitte'].includes(o.art)) return null; const p = (l) => Array.isArray(l) && l.length === 3 && l.every((x) => Number.isFinite(x) && x >= 0 && x <= 1); return { art: o.art, ...(p(o.l) && p(o.r) && { l: o.l, r: o.r }) }; };
+const zahl = (x) => Number.isFinite(x) ? x : 0, str = (x) => typeof x === 'string' ? x : '';
+// Papierkorb: Ein gelöschtes Teil behält seine Angaben 30 Tage lang in «korb», gezählt ab dem Löschen (t). Danach bleibt nur «weg».
+const KORBTAGE = 30, korbRest = (x) => Math.min(KORBTAGE, Math.ceil(KORBTAGE - (Date.now() - zahl(x.t)) / 864e5));
+const teilPruefen = (x) => ({ name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), ...(ZEITEN.some((z) => texte(x.zeiten).includes(z.id)) && { zeiten: ZEITEN.map((z) => z.id).filter((z) => x.zeiten.includes(z)) }), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), ...(offenPruefen(x.offen) && { offen: offenPruefen(x.offen) }), neu: zahl(x.neu), t: zahl(x.t) });
 function pruefen(d) {
-  const aus = { app: 'kleiderschrank', v: 1, teile: {}, outfits: {}, kats: {}, anl: {}, trag: {} }, zahl = (x) => Number.isFinite(x) ? x : 0, str = (x) => typeof x === 'string' ? x : '';
-  for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, vorne: str(x.vorne), hinten: str(x.hinten) || null, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), ...(ZEITEN.some((z) => texte(x.zeiten).includes(z.id)) && { zeiten: ZEITEN.map((z) => z.id).filter((z) => x.zeiten.includes(z)) }), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), ...(offenPruefen(x.offen) && { offen: offenPruefen(x.offen) }), neu: zahl(x.neu), t: zahl(x.t) };
+  const aus = { app: 'kleiderschrank', v: 1, teile: {}, outfits: {}, kats: {}, anl: {}, trag: {} };
+  for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, vorne: str(x.vorne), hinten: str(x.hinten) || null, ...(x.korb && typeof x.korb === 'object' && korbRest(x) > 0 && { korb: teilPruefen(x.korb) }), t: zahl(x.t) } : teilPruefen(x);
   for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: anPruefen(x.an), neu: zahl(x.neu), t: zahl(x.t) };
   // Trage-Tagebuch: ein Eintrag je Tag und Kombination. Namen werden mitgeschrieben, falls Teil oder Outfit später gelöscht wird.
   for (const [id, x] of Object.entries(d?.trag || {})) if (x && typeof x === 'object') { if (x.weg) aus.trag[id] = { weg: true, t: zahl(x.t) }; else if (/^\d{4}-\d\d-\d\d$/.test(x.tag) && ZONEN.some((z) => typeof x.an?.[z] === 'string')) aus.trag[id] = { tag: x.tag, an: anPruefen(x.an), namen: anPruefen(x.namen), outfit: str(x.outfit), name: str(x.name).slice(0, 60), t: zahl(x.t) }; }
@@ -67,6 +71,7 @@ function gesichert() { offen = true; schreibe('ks_daten', daten); schreibe('ks_o
 const eintraege = (k) => Object.entries(daten[k]).filter(([, x]) => !x.weg).map(([id, x]) => ({ ...x, id })).sort((a, b) => a.neu - b.neu);
 const teile = () => eintraege('teile').filter((t) => fotos.has(t.vorne)), outfits = () => eintraege('outfits').reverse();
 const T = (id) => { const x = id && daten.teile[id]; return x && !x.weg && fotos.has(x.vorne) ? { ...x, id } : null; };
+const korb = () => Object.entries(daten.teile).filter(([, x]) => x.weg && x.korb && korbRest(x) > 0).map(([id, x]) => ({ ...x.korb, id, t: x.t, rest: korbRest(x) })).sort((a, b) => b.t - a.t);
 const bildVon = (t) => fotos.get(t.vorne)?.klein || LEER;
 // Schichten am Oberkörper als Liste, innerste zuerst. Fehlt ein Teil, rücken die äusseren nach.
 const schichten = (x) => [...new Set(OBEN.map((z) => x[z]).filter((id) => T(id)))], mitSchichten = (x, l) => ({ ...Object.fromEntries(Object.entries(x).filter(([z]) => !OBEN.includes(z))), ...Object.fromEntries(l.slice(0, OBEN.length).map((id, i) => [OBEN[i], id])) });
@@ -536,18 +541,23 @@ function kBlatt(d) {
 }
 const kArt = (v) => { kal.art = v; schreibe('ks_kalender', v); const s = $('.kinhalt', ui); if (s) s.scrollTop = 0; if (v === 'jahr') requestAnimationFrame(() => { const m = ui.querySelectorAll('.kjahr section')[+kal.tag.slice(5, 7) - 1], i = m?.closest('.kinhalt'); if (i) i.scrollTop += m.getBoundingClientRect().top - i.getBoundingClientRect().top - 8; }); };
 
-const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben', farbeOffen = '';
+const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben', farbeOffen = '', korbOffen = false;
 function einstZeigen() {
-  einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = farbeOffen = ''; return; }
+  einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = farbeOffen = ''; korbOffen = false; return; }
   const T0 = eintraege('teile'), O0 = eintraege('outfits'), zahl = (n, e, m) => n ? `${n} ${n === 1 ? e : m}` : '';
   const palette = (x) => `<div class="palette" role="group" aria-label="Farbe für ${esc(x.name)}">${[['', ['Keine Farbe', '']], ...Object.entries(FARBTOENE)].map(([n, [wort, f]]) => B('efwahl', n + ':' + x.id, '', 'ton' + (f ? '' : ' ohne'), `aria-label="${wort}" title="${wort}" ${P((x.farbe || '') === n)}${f ? ` style="--f:${f}"` : ''}`)).join('')}</div>`;
   const zeile = (k, x, i, unter) => `<div class="ezeile">${k === 'anl' ? B('efarbe', x.id, '<i></i>', 'farbknopf' + farbKl(x), `aria-label="Farbe für ${esc(x.name)}" aria-expanded="${farbeOffen === x.id}"${farbStil(x)}`) : ''}<label><input class="${farbKl(x)}"${farbStil(x)} data-k="${k}" data-id="${esc(x.id)}" value="${esc(x.name)}" maxlength="40" aria-label="Name" autocomplete="off" enterkeyhint="done"><small>${esc(unter)}</small></label>${sicher === k + ':' + x.id ? B('eweg', k + ':' + x.id, 'Löschen', 'rot') : `${i ? B('ehoch', k + ':' + x.id, I.hoch, 'eknopf', `aria-label="${esc(x.name)} nach oben"`) : ''}${B('eweg', k + ':' + x.id, I.korb, 'eknopf', `aria-label="${esc(x.name)} löschen"`)}`}</div>${k === 'anl' && farbeOffen === x.id ? palette(x) : ''}`;
   const neu = (k, wort) => `<form class="ezeile" data-neu="${k}"><input id="neu-${k}" placeholder="${wort}" aria-label="${wort}" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="haupt">Hinzufügen</button></form>`;
+  const K = korb(); if (!K.length) korbOffen = false;
+  const korbKarte = `<div class="ekarte"><button class="ezeile korbkopf" data-a="korb" data-v="" aria-expanded="${korbOffen}"${K.length ? '' : ' disabled'}><label><b>Papierkorb</b><small>${zahl(K.length, 'Kleidungsstück', 'Kleidungsstücke') || `Leer. Gelöschtes bleibt ${KORBTAGE} Tage hier`}</small></label>${K.length ? I.links : ''}</button>${korbOffen ? K.map((t) => `<div class="ezeile korbzeile"><img src="${bildVon(t)}" alt=""><label><b>${esc(t.name)}</b><small>Gelöscht ${datumKurz(tagText(new Date(t.t)))}<br>Noch ${t.rest} ${t.rest === 1 ? 'Tag' : 'Tage'}${fotos.has(t.vorne) ? '' : ', Foto fehlt'}</small></label>${sicher === 'korb:' + t.id ? B('korbweg', t.id, 'Endgültig löschen', 'rot') : B('korbher', t.id, 'Zurückholen', 'korbher') + B('korbweg', t.id, I.zu, 'eknopf', `aria-label="${esc(t.name)} endgültig löschen"`)}</div>`).join('') + `<div class="ezeile korbfuss">${sicher === 'korb' ? B('korbnein', '', 'Abbrechen', 'korbher') + B('korbleer', '', K.length === 1 ? 'Endgültig löschen' : `Alle ${K.length} endgültig löschen`, 'rot') : B('korbleer', '', 'Papierkorb leeren', 'korbleer')}</div>` : ''}</div>`;
   fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header>
     <div class="ekarte"><div class="ezeile"><label><b>Aktuell: Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small></label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div>
+    ${korbKarte}
     <h3>Anlässe</h3><div class="ekarte">${liste('anl').map((x, i) => zeile('anl', x, i, [zahl(T0.filter((t) => t.tags.includes(x.id)).length, 'Teil', 'Teile'), zahl(O0.filter((o) => o.tags.includes(x.id)).length, 'Outfit', 'Outfits')].filter(Boolean).join(', ') || 'Noch nicht verwendet')).join('')}${neu('anl', 'Neuer Anlass')}</div>
     <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div></div>`);
 }
+// Die Fotos in Drive bleiben. Das Teil merkt sie sich weiter, damit sie nicht wieder als neu vorgeschlagen werden.
+const korbLeeren = (ids) => { for (const id of ids) { const x = daten.teile[id]; if (x?.weg) merke('teile', id, { weg: true, vorne: x.vorne, hinten: x.hinten }); } };
 const trenne = (v) => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; }, vergeben = (k, name, ausser) => (k === 'kats' ? kats() : liste(k)).some((x) => x.id !== ausser && x.name.toLowerCase() === name.toLowerCase());
 function neuerEintrag(k, name) { const id = k[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); merke(k, id, { name: name.slice(0, 40), ord: Math.max(-1, ...liste(k).map((x) => x.ord)) + 1, ...(k === 'kats' && { platz: neueStelle }) }); return id; }
 // Umbenennen gilt sofort überall, denn Teile und Outfits merken sich nur die Kennung
@@ -584,6 +594,10 @@ const TUN = {
   ktag(v) { schliessen(); kal.tag = v; if (kal.art !== 'monat') kArt('monat'); if (tab !== 'kalender') TUN.tab('kalender'); },
   kweg(v) { austragen(v); }, kdazu(v) { form = { art: 'dazu', tag: v }; }, dazu(v) { eintragen(form.tag, v); form = null; },
   einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; versionPruefen(); }, aktualisieren() { aktualisieren(); }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
+  korb() { korbOffen = !korbOffen; sicher = ''; einstZeigen(); }, korbnein() { sicher = ''; einstZeigen(); },
+  korbher(v) { const t = daten.teile[v]?.korb; sicher = ''; if (t) { merke('teile', v, t); melde('«' + t.name + '» ' + (fotos.has(t.vorne) ? 'ist wieder im Schrank' : 'erscheint, sobald das Foto wieder in Drive liegt')); } einstZeigen(); },
+  korbweg(v) { if (sicher !== 'korb:' + v) { sicher = 'korb:' + v; einstZeigen(); return; } sicher = ''; korbLeeren([v]); einstZeigen(); melde('Endgültig gelöscht'); },
+  korbleer() { if (sicher !== 'korb') { sicher = 'korb'; einstZeigen(); return; } sicher = ''; korbLeeren(korb().map((t) => t.id)); einstZeigen(); melde('Papierkorb geleert'); },
   efarbe(v) { farbeOffen = farbeOffen === v ? '' : v; einstZeigen(); }, efwahl(v) { const [n, id] = trenne(v), { farbe: _, ...x } = daten.anl[id]; merke('anl', id, n ? { ...x, farbe: n } : x); farbeOffen = ''; einstZeigen(); },
   ehoch(v) { const [k, id] = trenne(v), l = k === 'kats' ? kats() : liste(k), i = l.findIndex((x) => x.id === id); if (i < 1) return; [l[i - 1], l[i]] = [l[i], l[i - 1]]; l.forEach(({ id: n }, ord) => { if (daten[k][n].ord !== ord) merke(k, n, { ...daten[k][n], ord }); }); sicher = ''; einstZeigen(); },
   eweg(v) {
@@ -598,7 +612,7 @@ const TUN = {
   sauf(v) { tragen({ ...an, auf: umschalten(aufListe(an), v).join() }); },
   foffen(v) { const { offen, ...t } = form.t; form.t = v ? { ...t, offen: offen?.art === v ? offen : { art: v } } : t; }, oeffnung() { oeOeffnen(); }, oeneu() { form.l = [...form.vorschlag.l]; form.r = [...form.vorschlag.r]; }, oefertig() { const { vor, l, r } = form; vor.t.offen = { art: 'foto', l, r }; form = vor; },
   outfit(v) { tragen(daten.outfits[v].an); if (!breit) { kat = 'Outfits'; fahre('anziehen'); } },
-  vorher() { let x; do x = verlauf.pop(); while (x && !anders(x)); schreibe('ks_verlauf', verlauf); if (x) { an = sauber(x); schreibe('ks_an', an); ankleiden(true); } }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); },
+  vorher() { let x; do x = verlauf.pop(); while (x && !anders(x)); schreibe('ks_verlauf', verlauf); if (x) { an = sauber(x); schreibe('ks_an', an); ankleiden(true); } }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); if (einstOffen) einstZeigen(); },
   wolke() { if (drive.verbunden()) { allesHolen(true); return; } drive.anmelden().then(() => { zeichnen(); allesHolen(true); }, stoerung); },
   neu(v) { const p = vorschlaege().find(([a]) => a.id === v); if (p) form = { art: 'teil', t: entwurf(p) }; },
   alleNeu() { const l = [...vorschlaege()]; for (const p of l) aufnehmen(entwurf(p)); ankleiden(true); melde(l.length + ' Teile sind im Schrank'); },
@@ -607,8 +621,8 @@ const TUN = {
   tsichern() { teilSpeichern(); const n = daten.teile[form.id].name; form = null; melde('«' + n + '» gespeichert'); },
   tausch() { [form.t.vorne, form.t.hinten] = [form.t.hinten, form.t.vorne]; }, hinten(v) { form.t.hinten = v || null; },
   seite(v) { const h = Math.abs(Math.round(wendung / 180)) % 2 === 1; if ((v === 'hinten') !== h) wendung += h ? -180 : 180; },
-  loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id, vor = daten.teile[id], anVor = an, { vorne, hinten } = vor; merke('teile', id, { weg: true, vorne, hinten }); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null;
-    melde('«' + vor.name + '» gelöscht', () => { merke('teile', id, vor); an = anVor; schreibe('ks_an', an); ankleiden(); zeichnen(); }); },
+  loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id, vor = daten.teile[id], anVor = an, { vorne, hinten } = vor; merke('teile', id, { weg: true, vorne, hinten, korb: vor }); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null;
+    melde('«' + vor.name + '» ist im Papierkorb', () => { merke('teile', id, vor); an = anVor; schreibe('ks_an', an); ankleiden(); zeichnen(); }); },
   speichern() { const j = jetzt(); if (j) return melde('Schon gespeichert als «' + j.name + '»'); form = { art: 'outfit', name: '', tags: [] }; },
   fkat(v) { const war = istJacke(form.t.kat); form.t.kat = v; if (istJacke(v) && !war && !form.t.offen) form.t.offen = { art: 'foto' }; else if (!istJacke(v) && war && form.t.offen?.art === 'foto' && !form.t.offen.l) delete form.t.offen; }, ftag(v) { formTags((l) => umschalten(l, v)); }, fzeit(v) { form.t.zeiten = umschalten(form.t.zeiten || [], v); },
   anzieh(v) { if (!traegt(v)) { tragen(mit(an, v)); if (geaendert(form)) return melde('Angezogen. Deine Änderungen sind noch nicht gespeichert'); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
