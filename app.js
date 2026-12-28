@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=14';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=14';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=14';
-import * as drive from './drive.js?v=14';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=15';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=15';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=15';
+import * as drive from './drive.js?v=15';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -197,9 +197,8 @@ const rest = (b) => `<div class="inhalt scroll">${b === 'outfits' ? outfitGitter
 const kopf = (b, knoepfe) => `<header class="kopf"><h1>${I[b]}<span class="nur-vorlesen">${TABS[NR(b)][1]}</span></h1>${knoepfe}${wolke()}</header>`;
 function handySeite(b) {
   if (b !== 'anziehen') return `${kopf(b, filterKnopf(b) + (b === 'schrank' ? einstKnopf() : ''))}${rest(b)}`;
-  const { akt, o, html } = auswahl(), j = jetzt(), etwas = Object.keys(sauber(an)).length > 0;
-  return `${kopf(b, '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${leeren()}</div></div>
-    <footer class="fuss glas"><div><b>${esc(akt?.name || (o ? (etwas ? 'Neue Kombination' : 'Noch nichts angezogen') : katName(kat)))}</b><span>${akt ? tg(akt) : o ? (etwas ? 'Noch nicht gespeichert' : 'Wähle oben eine Kategorie') : 'Nichts angezogen'}</span></div>${akt ? B(o ? 'aendern' : 'teil', akt.id, 'Bearbeiten', 'neben') : ''}${j || !etwas ? '' : B('speichern', '', 'Speichern', 'haupt')}</footer>`;
+  const { html } = auswahl(), etwas = Object.keys(sauber(an)).length > 0;
+  return `${kopf(b, etwas && !jetzt() ? B('speichern', '', 'Speichern', 'kopfsichern') : '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${leeren()}</div></div>`;
 }
 // ── Tableiste wie in FitTrack ──
 // Startet minimiert. Runterscrollen und Tabwechsel minimieren, nur ein Tipp auf den leeren Hintergrund schaltet um.
@@ -297,26 +296,40 @@ function lage() {
 }
 
 // ── Blätter ──
-const chips = (l, ist, akt) => `<div class="chips">${l.map((x) => B(akt, x.id, esc(x.name), 'chip' + farbKl(x), P(ist(x.id)) + farbStil(x))).join('')}</div>`, eigener = '<form id="eigener"><input id="neuertag" aria-label="Eigener Anlass" placeholder="Eigener Anlass" maxlength="40" autocomplete="off"><button class="neben">Hinzufügen</button></form>';
-const stufen = (n, i, wert) => `<div class="stufe"><span>${n}</span>${B('sitz', i + ':-1', I.minus, 'rund', `aria-label="${n} verringern"`)}<b>${wert}</b>${B('sitz', i + ':1', I.plus, 'rund', `aria-label="${n} erhöhen"`)}</div>`;
+const chips = (l, ist, akt) => `<div class="chips">${l.map((x) => B(akt, x.id, esc(x.name), 'chip' + farbKl(x), P(ist(x.id)) + farbStil(x))).join('')}</div>`, tagWahl = (ist, akt) => anlaesse().length ? `<h3>Anlässe</h3>${chips(anlaesse(), ist, akt)}` : ''; // neue Anlässe nur in den Einstellungen
+// Grossansicht über dem Blatt: Vorder- und Rückseite wie eine Karte, antippen oder ziehen dreht sie um. Sie bleibt beim
+// Neuzeichnen des Blatts stehen, solange die Fotos dieselben sind. Zuerst das kleine Bild, dann das scharfe vom Gerät.
+const grossKey = (t) => [t.vorne, t.hinten].join('|');
+function grossBauen(t) {
+  const g = document.createElement('div'); g.className = 'gross'; g.dataset.key = grossKey(t);
+  g.innerHTML = `<div class="wende">${[t.vorne, t.hinten].filter(Boolean).map((id, i) => `<img class="${i ? 'hinten' : 'vorne'}" src="${fotos.get(id)?.klein || LEER}" alt="${i ? 'Rückseite' : 'Vorderseite'}" draggable="false">`).join('')}</div>${t.hinten ? `<div class="seiten glas">${B('seite', 'vorne', 'Vorne')}${B('seite', 'hinten', 'Hinten')}</div>` : ''}${B('zu', '', I.zu, 'rund', 'aria-label="Schliessen"')}`;
+  [t.vorne, t.hinten].filter(Boolean).forEach(async (id, i) => { try { const x = await hole('pixel', id); if (!x) return; const u = URL.createObjectURL(new Blob([x], { type: 'image/png' })), b = new Image(); b.src = u; await b.decode(); const ziel = g.querySelectorAll('img')[i]; ziel.onload = () => URL.revokeObjectURL(u); ziel.src = u; } catch (e) { console.warn('Grossansicht:', e); } });
+  return g;
+}
+let wendung = 0; // Grad, wächst beim Weiterdrehen in dieselbe Richtung
+const wenden = (grad, weich = true) => { const w = $('.wende', blatt); if (!w) return; w.style.transition = weich ? '' : 'none'; w.style.transform = `perspective(1400px) rotateY(${grad}deg)`; };
+function seiteZeigen() { const h = Math.abs(Math.round(wendung / 180)) % 2 === 1; for (const b of blatt.querySelectorAll('.seiten button')) b.setAttribute('aria-pressed', (b.dataset.v === 'hinten') === h); wenden(wendung); }
 function zeigeBlatt() {
-  blatt.classList.toggle('an', !!form); if (!form) { blatt.innerHTML = ''; return; }
+  blatt.classList.toggle('an', !!form); blatt.classList.toggle('mitgross', form?.art === 'teil'); if (!form) { blatt.innerHTML = ''; return; }
   const zu = B('zu', '', I.zu, 'rund', 'aria-label="Schliessen"'); let h;
   if (form.art === 'teil') {
-    const t = form.t, koerper = ['oben', 'unten'].includes(platz(t.kat)), vz = (n) => (n > 0 ? '+' : '') + n, frei = freieFotos().filter((f) => f.id !== t.vorne && f.id !== t.hinten);
-    h = `<div class="btitel"><h2>${form.id ? 'Teil bearbeiten' : 'Neues Teil'}</h2>${zu}</div>
-      <div class="paar"><figure><img src="${bildVon(t)}" alt="Vorderseite">Vorne</figure>${t.hinten ? `<figure><img src="${fotos.get(t.hinten)?.klein || LEER}" alt="Rückseite">Hinten</figure>` : ''}${koerper ? `<figure>${vorschauImg([t])}Am Avatar</figure>` : ''}</div>
-      ${t.hinten ? `<div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
-      <input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
-      <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}<h3>Anlässe</h3>${chips(anlaesse(), (x) => t.tags.includes(x), 'ftag')}${eigener}
-      ${koerper ? `<h3>Sitz am Avatar</h3><div class="stufenliste">${stufen('Grösse', 0, vz(t.sitz[0]))}${stufen('Höhe', 1, vz(t.sitz[1]))}${platz(t.kat) === 'oben' ? stufen('Ausschnitt', 2, vz(t.sitz[2])) : ''}</div>` : '<p class="klein">Schuhe und Caps zeigt der Avatar als einfache 3D-Form in den Farben deines Fotos.</p>'}
+    const t = form.t, frei = freieFotos().filter((f) => f.id !== t.vorne && f.id !== t.hinten);
+    h = `<input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
+      <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${tagWahl((x) => t.tags.includes(x), 'ftag')}
+      ${t.hinten ? `<h3>Fotos</h3><div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
       <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich entfernen' : 'Entfernen', 'neben') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
   } else if (form.art === 'filter') {
     const b = form.tab, f = filter[b], n = (b === 'schrank' ? teile() : outfits()).filter((x) => ok(x, b)).length, was = b === 'schrank' ? (n === 1 ? 'Teil' : 'Teile') : n === 1 ? 'Outfit' : 'Outfits';
-    h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}<h3>Anlässe</h3>${chips(anlaesse(), (x) => f.anl.includes(x), 'fanl')}<div class="knoepfe">${anzahl(b) ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
-  } else h = `<div class="btitel"><h2>${form.id ? 'Outfit bearbeiten' : 'Outfit speichern'}</h2>${zu}</div><p>${ZONEN.map((z) => T((form.id ? daten.outfits[form.id].an : an)[z])?.name).filter(Boolean).map(esc).join(', ')}</p><input id="oname" aria-label="Name des Outfits" placeholder="Name, z. B. Abendessen" maxlength="60" value="${esc(form.name)}" autocomplete="off"><h3>Anlässe</h3>${chips(anlaesse(), (x) => form.tags.includes(x), 'ftag')}${eigener}<div class="knoepfe">${form.id ? B('loeschen', form.id, form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') : ''}${B('sichern', '', 'Speichern', 'haupt')}</div>`;
-  blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter' }[form.art] || 'Outfit speichern'}">${h}</section>`;
+    h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}<div class="knoepfe">${anzahl(b) ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
+  } else h = `<div class="btitel"><h2>${form.id ? 'Outfit bearbeiten' : 'Outfit speichern'}</h2>${zu}</div><p>${ZONEN.map((z) => T((form.id ? daten.outfits[form.id].an : an)[z])?.name).filter(Boolean).map(esc).join(', ')}</p><input id="oname" aria-label="Name des Outfits" placeholder="Name, z. B. Abendessen" maxlength="60" value="${esc(form.name)}" autocomplete="off">${tagWahl((x) => form.tags.includes(x), 'ftag')}<div class="knoepfe">${form.id ? B('loeschen', form.id, form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') : ''}${B('sichern', '', 'Speichern', 'haupt')}</div>`;
+  const alt = $('.gross', blatt); blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter' }[form.art] || 'Outfit speichern'}">${h}</section>`;
+  if (form.art !== 'teil') return; const gleiche = alt?.dataset.key === grossKey(form.t); if (!gleiche) wendung = 0; blatt.prepend(gleiche ? alt : grossBauen(form.t)); seiteZeigen();
 }
+{ let x0 = 0, zieht = false; // ziehen dreht mit dem Finger, loslassen rastet ein, antippen dreht um
+  blatt.addEventListener('pointerdown', (e) => { if (!e.target.closest('.gross') || e.target.closest('button') || !form?.t?.hinten) return; zieht = true; x0 = e.clientX; });
+  addEventListener('pointermove', (e) => { if (zieht) wenden(wendung + (e.clientX - x0) * .6, false); });
+  addEventListener('pointerup', (e) => { if (!zieht) return; zieht = false; const d = e.clientX - x0; wendung += Math.abs(d) < 8 ? 180 : Math.abs(d) > 40 ? Math.sign(d) * 180 : 0; seiteZeigen(); });
+  addEventListener('pointercancel', () => { if (zieht) { zieht = false; seiteZeigen(); } }); }
 
 // ── Einstellungen: Vollbildseite von rechts wie in FitTrack ──
 // ── App-Version wie in FitTrack ──
@@ -395,7 +408,7 @@ const TUN = {
   aufnehmen() { const t = form.t; aufnehmen(t); form = null; ankleiden(true); melde('«' + (t.name.trim() || einzahl(t.kat)) + '» ist im Schrank'); },
   teil(v) { zuTeil(v); }, zu() { form = null; },
   tausch() { [form.t.vorne, form.t.hinten] = [form.t.hinten, form.t.vorne]; teilMerken(); }, hinten(v) { form.t.hinten = v || null; teilMerken(); },
-  sitz(v) { const [i, d] = v.split(':').map(Number); form.t.sitz = form.t.sitz.map((x, k) => k === i ? Math.max(-9, Math.min(9, x + d)) : x); teilMerken(); },
+  seite(v) { const h = Math.abs(Math.round(wendung / 180)) % 2 === 1; if ((v === 'hinten') !== h) wendung += h ? -180 : 180; },
   loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id; merke('teile', id, { weg: true }); daten.teile[id] = { weg: true, t: daten.teile[id].t }; schreibe('ks_daten', daten); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null; melde('Teil entfernt, das Foto bleibt in Drive'); },
   speichern() { const j = jetzt(); if (j) return melde('Schon gespeichert als «' + j.name + '»'); form = { art: 'outfit', name: '', tags: [] }; },
   fkat(v) { form.t.kat = v; teilMerken(); }, ftag(v) { formTags((l) => umschalten(l, v)); },
@@ -411,12 +424,11 @@ const TUN = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
-function aufleuchten(a, v) { if (a === 'kat') return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
+function aufleuchten(a, v) { if (a === 'kat' || a === 'seite') return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
 document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
 document.addEventListener('submit', (e) => {
-  e.preventDefault(); const k = e.target.dataset.neu, feld = $(k ? '#neu-' + k : '#neuertag'), name = feld.value.trim(); if (!name) return feld.focus();
-  if (k) { if (vergeben(k, name)) return melde('«' + name + '» gibt es schon'); neuerEintrag(k, name); feld.value = ''; feld.blur(); einstZeigen(); zeichnen(); return melde('«' + name + '» hinzugefügt'); }
-  const id = liste('anl').find((x) => x.name.toLowerCase() === name.toLowerCase())?.id || neuerEintrag('anl', name); formTags((l) => l.includes(id) ? l : [...l, id]); zeichnen(); zeigeBlatt();
+  e.preventDefault(); const k = e.target.dataset.neu, feld = k && $('#neu-' + k), name = feld?.value.trim(); if (!k) return; if (!name) return feld.focus();
+  if (vergeben(k, name)) return melde('«' + name + '» gibt es schon'); neuerEintrag(k, name); feld.value = ''; feld.blur(); einstZeigen(); zeichnen(); melde('«' + name + '» hinzugefügt');
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });

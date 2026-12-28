@@ -22,7 +22,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 
 /* Glas */
 .glas{color:var(--ink);background:rgba(var(--glas),.68);box-shadow:0 10px 30px rgba(3,16,36,.2);border-radius:22px}
-.kopf .glas,.liste,.fuss,.leiste,.trag,.balken{-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+.kopf .glas,.liste,.leiste,.trag,.balken{-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
 .rund{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 3px 12px rgba(3,16,36,.18)}
 .haupt,.neben{min-height:46px;padding:0 18px;border-radius:23px;font-size:15px;font-weight:700;text-align:center;white-space:nowrap}
 .haupt{background:var(--akz);color:#fff}.neben{background:rgba(255,255,255,.8);color:var(--ink)}
@@ -44,7 +44,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .liste button+button{margin-top:2px}.liste button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.16)}
 .liste img{flex:none;width:34px;height:46px;object-fit:contain}.liste p{padding:8px 11px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .buehne{position:relative;flex:1;min-height:0;cursor:grab}.breit .buehne,.griff{touch-action:none}.griff{position:absolute}.buehne:active{cursor:grabbing}
-.fuss{flex:none;margin:0 14px 10px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px}.fuss>div{flex:1}.fuss b{display:block;font-size:18px;line-height:1.2}.fuss span{font-size:13px}
+
 /* Tableiste: ausgeklappt mit Text, minimiert nur Symbole. Der Platz darunter bleibt gleich, damit nichts springt. */
 .leiste{background:linear-gradient(150deg,rgba(var(--glas),.8),rgba(var(--glas),.54) 48%,rgba(var(--glas),.66));position:absolute;z-index:3;bottom:var(--su);left:50%;width:calc(100% - 28px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:30px;transition:width .25s cubic-bezier(.4,0,.2,1)}
 .leiste span{overflow:hidden;white-space:nowrap;max-height:19px;max-width:90px;transition:max-height .25s cubic-bezier(.4,0,.2,1),max-width .25s cubic-bezier(.4,0,.2,1),margin .25s,opacity .18s}
@@ -65,10 +65,10 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .willkommen{flex:1;display:grid;place-items:center;padding:24px}.willkommen section{max-width:400px;padding:26px 24px;display:grid;gap:16px;border-radius:28px}.willkommen h1{font-size:32px;letter-spacing:-.02em;line-height:1.1}.willkommen p{font-size:18px}.willkommen .haupt{min-height:52px;font-size:18px;border-radius:26px}
 #fortschritt{position:absolute;z-index:7;left:50%;top:calc(78px + var(--so));transform:translateX(-50%);width:max-content;max-width:90%;padding:8px 14px;border-radius:20px;background:#06192b;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}#fortschritt.an{opacity:1}
 .liste p:only-child,.liste p:first-child{font-weight:500}
-.klein{font-size:13px}.stufenliste{display:grid;gap:8px}.stufe{display:flex;align-items:center;gap:10px}.stufe span{flex:1;font-weight:600}.stufe b{width:32px;text-align:center;font-variant-numeric:tabular-nums}
+
 .wahlreihe{gap:8px}.wahlreihe button{padding:6px;border-radius:14px;background:rgba(255,255,255,.7)}.wahlreihe img{width:64px;height:64px;object-fit:contain}
 
-.mini .leiste button{height:46px}#app:not(.breit) .fuss{margin-bottom:calc(70px + var(--su))}
+.mini .leiste button{height:46px}#app:not(.breit) .mitte{padding-bottom:calc(72px + var(--su))}
 /* Am Handy scrollt der Inhalt unter der Glasleiste durch */
 #app:not(.breit) .inhalt{padding-bottom:calc(84px + var(--su))}
 
@@ -91,9 +91,9 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 #blatt{position:absolute;inset:0;z-index:8;display:none;align-items:flex-end;justify-content:center;background:rgba(3,12,28,.42)}#blatt.an{display:flex}
 #blatt section{color:var(--ink);width:100%;max-width:520px;max-height:94%;overflow-y:auto;padding:20px 18px calc(10px + var(--su));display:flex;flex-direction:column;gap:14px;border-radius:28px 28px 0 0;background:rgba(var(--glas),.92);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5)}
 .breit #blatt{align-items:center}.breit #blatt section{border-radius:28px;padding:24px}
-.btitel{display:flex;align-items:center}#blatt h2{flex:1;font-size:21px}#blatt h3{font-size:13px}.paar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
-#blatt figure{margin:0;padding:10px;border-radius:18px;background:rgba(255,255,255,.7);text-align:center;font-size:13px}#blatt figure img{width:100%;height:140px;object-fit:contain}
-#blatt input{width:100%;min-height:46px;padding:0 16px;border:1.5px solid rgba(6,25,43,.5);border-radius:23px;background:rgba(255,255,255,.75);font-size:16px}#blatt input::placeholder{color:#475569}#blatt form{display:flex;gap:8px}#blatt form .neben{flex:none}
+.btitel{display:flex;align-items:center}#blatt h2{flex:1;font-size:21px}#blatt h3{font-size:13px}
+
+#blatt input{width:100%;min-height:46px;padding:0 16px;border:1.5px solid rgba(6,25,43,.5);border-radius:23px;background:rgba(255,255,255,.75);font-size:16px}#blatt input::placeholder{color:#475569}
 #blatt :focus-visible{outline-color:var(--akz)}.chips{display:flex;flex-wrap:wrap;gap:8px}.knoepfe{display:flex;gap:8px}.knoepfe .haupt{flex:1}
 @media(prefers-reduced-motion:no-preference){#blatt.an section{animation:hoch .24s cubic-bezier(.2,.8,.2,1)}@keyframes hoch{from{transform:translateY(40px)}}}
 @media(prefers-reduced-motion:reduce){.leiste,.leiste *{transition:none!important}}
@@ -131,3 +131,16 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 .ezeile input.farbig{field-sizing:content;width:auto;max-width:100%;padding:0 12px;border-radius:14px;background:var(--f);color:var(--ft,#fff)}.ezeile input.farbig+small{padding-top:3px}
 .palette{display:grid;grid-template-columns:repeat(auto-fill,44px);gap:4px;padding:0 10px 12px 6px}.ton{width:44px;height:44px;display:grid;place-items:center}.ton::before{content:"";width:30px;height:30px;border-radius:50%;background:var(--f)}.ton.ohne::before{border:2px dashed #94a3b8}.ton[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff,0 0 0 5px #06192b}
 .palette+.ezeile{border-top:1px solid #e2e8f0}
+/* Neue Kombination: Speichern oben neben der Wolke */
+.kopfsichern{height:44px;padding:0 16px;border-radius:14px;background:#fff;color:var(--akz);font-size:15px;font-weight:700}.kopfsichern.tipp{position:relative}
+/* Grossansicht eines Kleidungsstücks über dem Blatt */
+#blatt.mitgross{flex-direction:column;align-items:center;justify-content:flex-end;background:rgba(var(--glas),.6);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px)}
+#blatt.mitgross section{flex:none;max-height:56%;border-radius:28px;border-bottom-left-radius:0;border-bottom-right-radius:0;background:rgba(255,255,255,.62);box-shadow:0 -8px 30px rgba(3,16,36,.16)}
+.gross{position:relative;flex:1;min-height:0;width:100%;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}.gross .rund{position:absolute!important;z-index:2;right:14px;top:calc(var(--so) + 14px)}
+.wende{position:absolute;inset:calc(var(--so) + 18px) 30px 74px;transform-style:preserve-3d;transition:transform .45s cubic-bezier(.3,.7,.2,1)}.wende img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-backface-visibility:hidden;backface-visibility:hidden;filter:drop-shadow(0 14px 16px rgba(3,16,36,.32));pointer-events:none}.wende .hinten{transform:rotateY(180deg)}
+.wende:last-of-type:not(:has(.hinten)){bottom:24px}
+.seiten{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;padding:4px;border-radius:24px}.seiten button{min-height:40px;padding:0 20px;border-radius:20px;font-weight:600}.seiten button[aria-pressed=true]{background:var(--akz);color:#fff}
+.breit #blatt.mitgross{flex-direction:row;align-items:center;justify-content:center;gap:24px;padding:24px 84px}.breit #blatt.mitgross .gross{flex:0 1 560px;height:min(100%,760px)}.breit #blatt.mitgross section{flex:0 1 460px;max-height:100%;border-radius:28px}
+.breit .gross .rund{position:fixed!important;right:20px;top:20px}
+#blatt section>*{flex-shrink:0}
+@media(prefers-reduced-motion:reduce){.wende{transition:none}}
