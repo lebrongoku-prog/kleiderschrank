@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=3';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=3';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=3';
-import * as drive from './drive.js?v=3';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=4';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=4';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=4';
+import * as drive from './drive.js?v=4';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -137,14 +137,14 @@ function allesHolen(laut) {
 async function aufraeumen() { try { const da = new Set([...outfits().map((o) => bildName(outfitTeile(o))), ...teile().map((t) => bildName([t]))]); for (const k of await schluessel('bilder')) if (!da.has(k)) await loesche('bilder', k); } catch { /* nächstes Mal */ } }
 
 // ── Bausteine ──
-let tab = 'anziehen', kat = 'Outfits', filter = 'Alle', breit = false, form = null, bereit = false;
-const ok = (x) => filter === 'Alle' || x.tags.includes(filter), tg = (x) => esc(x.tags.join(', ') || 'Ohne Anlass'), B = (a, v, inn, kl = '', w = '') => `<button type="button" class="${kl}" data-a="${a}" data-v="${esc(v)}" ${w}>${inn}</button>`, P = (x) => `aria-pressed="${!!x}"`;
+let tab = 'anziehen', kat = 'Outfits', filter = { outfits: 'Alle', schrank: 'Alle' }, breit = false, form = null, bereit = false;
+const ok = (x, b) => filter[b] === 'Alle' || x.tags.includes(filter[b]), tg = (x) => esc(x.tags.join(', ') || 'Ohne Anlass'), B = (a, v, inn, kl = '', w = '') => `<button type="button" class="${kl}" data-a="${a}" data-v="${esc(v)}" ${w}>${inn}</button>`, P = (x) => `aria-pressed="${!!x}"`;
 let uhr; const melde = (t) => { const h = $('#hinweis'); h.textContent = t; h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), Math.max(1500, t.length * 65)); };
 const stand = () => fortschritt ? ['laeuft', fortschritt] : !drive.verbunden() ? ['aus', offen ? 'Nicht verbunden, Änderungen nur auf diesem Gerät. Mit Google verbinden' : 'Nicht verbunden. Mit Google verbinden'] : offen ? ['laeuft', 'Wird gespeichert'] : ['an', 'Alles gespeichert. Neu abgleichen'];
 const wolke = () => { const [k, t] = stand(); return B('wolke', '', I.wolke + '<i></i>', 'rund wolke ' + k, `aria-label="${esc(t)}" title="${esc(t)}"`); };
-function standZeigen() { const w = $('.wolke', ui), [k, t] = stand(); if (w) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt); }
+function standZeigen() { const [k, t] = stand(); for (const w of ui.querySelectorAll('.wolke')) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt); }
 const leiste = () => `<nav class="leiste glas" aria-label="Bereiche">${TABS.map(([v, n]) => B('tab', v, `${I[v]}<span>${n}</span>`, '', `aria-label="${n}" ` + P(tab === v))).join('')}</nav>`;
-const filterReihe = () => `<div class="filter reihe">${['Alle', ...anlaesse()].map((x) => B('filter', x, esc(x), 'chip glas', P(filter === x))).join('')}</div>`;
+const filterReihe = (b) => `<div class="filter reihe">${['Alle', ...anlaesse()].map((x) => B('filter', b + ':' + x, esc(x), 'chip glas', P(filter[b] === x))).join('')}</div>`;
 const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), undo = () => B('undo', '', I.zurueck, 'rund', 'aria-label="Letzte Änderung zurücknehmen"'), dreh = () => B('dreh', '', I.dreh, 'rund', 'aria-label="Vorder- oder Rückseite zeigen"');
 // Horizontaler Reiter mit Liste
 const balken = () => `<div class="balken reihe glas">${['Outfits', ...KATS.map(([k]) => k)].map((k) => B('kat', k, k, '', P(kat === k))).join('')}</div>`;
@@ -154,23 +154,27 @@ function auswahl() {
   const leer = v && !teile().length ? `<p>${v === 1 ? 'Ein neues Teil wartet' : v + ' neue Teile warten'} im Schrank.</p>${B('tab', 'schrank', '<span>Jetzt einordnen</span>')}` : o ? '<p>Noch keine Outfits. Zieh etwas an und tippe auf «Speichern».</p>' : `<p>Noch nichts in «${kat}».</p>`;
   return { akt: l[at], o, html: `<div class="liste glas scroll">${l.length ? `${html}<p>${at < 0 ? '–' : at + 1} / ${l.length}</p>` : leer}</div>` };
 }
-const outfitGitter = () => { const l = outfits().filter(ok); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : `<p class="satz">${filter === 'Alle' ? 'Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.' : 'Kein Outfit für diesen Anlass.'}</p>`; };
-const neuListe = () => { const v = vorschlaege(); return !v.length || filter !== 'Alle' ? '' : `<h3>${v.length === 1 ? '1 neues Teil' : v.length + ' neue Teile'}</h3><div class="gruppe glas">${v.map(([a, b]) => B('neu', a.id, `<img src="${a.klein}" alt=""><b>${esc(schoenerName(a.name) || EINZAHL[a.form.kat])}</b><span>${b ? 'Vorne und hinten' : 'Nur ein Foto'}</span>`, 'teil')).join('')}${v.length > 1 ? B('alleNeu', '', 'Alle übernehmen', 'haupt breitknopf') : ''}</div>`; };
-const schrankListe = () => { const l = teile(), g = KATS.map(([k]) => { const q = l.filter((t) => t.kat === k && ok(t)); return q.length ? `<h3>${k}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b><span>${tg(t)}</span>`, 'teil', P(an[PLATZ[t.kat]] === t.id))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (vorschlaege().length && filter === 'Alle' ? '' : `<p class="satz">${filter === 'Alle' ? 'Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.' : 'Nichts für diesen Anlass.'}</p>`)); };
+const outfitGitter = () => { const l = outfits().filter((o) => ok(o, 'outfits')); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : `<p class="satz">${filter.outfits === 'Alle' ? 'Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.' : 'Kein Outfit für diesen Anlass.'}</p>`; };
+const neuListe = () => { const v = vorschlaege(); return !v.length || filter.schrank !== 'Alle' ? '' : `<h3>${v.length === 1 ? '1 neues Teil' : v.length + ' neue Teile'}</h3><div class="gruppe glas">${v.map(([a, b]) => B('neu', a.id, `<img src="${a.klein}" alt=""><b>${esc(schoenerName(a.name) || EINZAHL[a.form.kat])}</b><span>${b ? 'Vorne und hinten' : 'Nur ein Foto'}</span>`, 'teil')).join('')}${v.length > 1 ? B('alleNeu', '', 'Alle übernehmen', 'haupt breitknopf') : ''}</div>`; };
+const schrankListe = () => { const l = teile(), g = KATS.map(([k]) => { const q = l.filter((t) => t.kat === k && ok(t, 'schrank')); return q.length ? `<h3>${k}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b><span>${tg(t)}</span>`, 'teil', P(an[PLATZ[t.kat]] === t.id))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (vorschlaege().length && filter.schrank === 'Alle' ? '' : `<p class="satz">${filter.schrank === 'Alle' ? 'Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.' : 'Nichts für diesen Anlass.'}</p>`)); };
 
 function seite() {
   if (!fotos.size && !drive.verbunden()) return `<div class="willkommen"><section class="glas"><h1>Kleiderschrank</h1><p>Verbinde dich mit Google, damit deine Fotos aus dem Drive-Ordner «Kleiderschrank» erscheinen. Die App liest sie nur und verändert sie nie.</p>${B('wolke', '', 'Mit Google verbinden', 'haupt')}</section></div>`;
-  const rest = () => `${filterReihe()}<div class="inhalt scroll">${tab === 'outfits' ? outfitGitter() : schrankListe()}</div>`, etwas = Object.keys(sauber(an)).length > 0;
   if (breit) {
+    const etwas = Object.keys(sauber(an)).length > 0;
     const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${undo()}${dreh()}${wolke()}</header>`;
-    if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest()}</div></div>`;
+    if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest(tab)}</div></div>`;
     const j = jetzt();
     return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne"></div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<aside class="trag"></aside>'}</div>`;
   }
-  if (tab !== 'anziehen') return `<header class="kopf"><h1>${TABS.find((x) => x[0] === tab)[1]}</h1>${wolke()}</header>${rest()}${leiste()}`;
-  const { akt, o, html } = auswahl(), j = jetzt();
-  return `<header class="kopf"><h1>${esc(lookName())}</h1>${undo()}${wolke()}</header>${balken()}<div class="mitte">${html}<div class="buehne">${dreh()}</div></div>
-    <footer class="fuss glas"><div><b>${esc(akt?.name || (o ? (etwas ? 'Neue Kombination' : 'Noch nichts angezogen') : kat))}</b><span>${akt ? tg(akt) : o ? (etwas ? 'Noch nicht gespeichert' : 'Wähle oben eine Kategorie') : 'Nichts angezogen'}</span></div>${akt ? B(o ? 'aendern' : 'teil', akt.id, 'Bearbeiten', 'neben') : ''}${j || !etwas ? '' : B('speichern', '', 'Speichern', 'haupt')}</footer>${leiste()}`;
+  return null; // Handy: drei Seiten nebeneinander, siehe handySeite
+}
+const rest = (b) => `${filterReihe(b)}<div class="inhalt scroll">${b === 'outfits' ? outfitGitter() : schrankListe()}</div>`;
+function handySeite(b) {
+  if (b !== 'anziehen') return `<header class="kopf"><h1>${TABS.find((x) => x[0] === b)[1]}</h1>${wolke()}</header>${rest(b)}`;
+  const { akt, o, html } = auswahl(), j = jetzt(), etwas = Object.keys(sauber(an)).length > 0;
+  return `<header class="kopf"><h1>${esc(lookName())}</h1>${undo()}${wolke()}</header>${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${dreh()}</div></div>
+    <footer class="fuss glas"><div><b>${esc(akt?.name || (o ? (etwas ? 'Neue Kombination' : 'Noch nichts angezogen') : kat))}</b><span>${akt ? tg(akt) : o ? (etwas ? 'Noch nicht gespeichert' : 'Wähle oben eine Kategorie') : 'Nichts angezogen'}</span></div>${akt ? B(o ? 'aendern' : 'teil', akt.id, 'Bearbeiten', 'neben') : ''}${j || !etwas ? '' : B('speichern', '', 'Speichern', 'haupt')}</footer>`;
 }
 // ── Tableiste wie in FitTrack ──
 // Startet minimiert. Runterscrollen und Tabwechsel minimieren, nur ein Tipp auf den leeren Hintergrund schaltet um.
@@ -181,23 +185,77 @@ let start = null; ui.addEventListener('pointerdown', (e) => { start = [e.clientX
 ui.addEventListener('click', (e) => { if (!bereit || e.target.closest('button,.glas,.kopf,h3,p') || (start && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8)) return; minimieren(!app.classList.contains('mini')); });
 minimieren(true);
 
+// ── Wischen zwischen den Tabs wie in FitTrack ──
+// Die Geste macht allein der Browser (CSS scroll-snap an #tabs, höchstens ein Tab pro Wisch). Hier wird nur die Position
+// gelesen: Hintergrund und Statusleiste blenden mit dem Finger über, ab der Hälfte wechselt die Tableiste.
+// Das Loslassen NICHT selbst führen, das ist in FitTrack zweimal gescheitert.
+const FARBEN = { anziehen: [12, 74, 110], outfits: [30, 58, 138], schrank: [6, 78, 59] }, NR = (n) => TABS.findIndex(([v]) => v === n);
+let tabs = null, wischt = false, finger = false, nachholen = false, fahrt = 0, ruheUhr;
+function hintergrund(p) {
+  p = Math.max(0, Math.min(TABS.length - 1, p)); const i = Math.floor(p), j = Math.ceil(p), t = p - i, a = $('#ha'), b = $('#hb'), va = TABS[i][0], vb = TABS[j][0];
+  if (a.dataset.tab !== va) a.dataset.tab = va; if (b.dataset.tab !== vb) b.dataset.tab = vb; b.style.opacity = t;
+  const f = `rgb(${FARBEN[va].map((x, k) => Math.round(x + (FARBEN[vb][k] - x) * t)).join(',')})`;
+  if (document.body.style.backgroundColor !== f) { document.documentElement.style.backgroundColor = document.body.style.backgroundColor = f; $('meta[name=theme-color]').content = f; }
+}
+function tabSetzen(v) { tab = v; app.dataset.tab = v; for (const b of ui.querySelectorAll('.leiste button')) b.setAttribute('aria-pressed', b.dataset.v === v); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
+function gewischt() {
+  const w = tabs?.clientWidth; if (!w || breit) return; const p = tabs.scrollLeft / w, n = TABS[Math.max(0, Math.min(TABS.length - 1, Math.round(p)))][0];
+  hintergrund(p); if (n !== tab) tabSetzen(n);
+}
+function ruhe() {
+  clearTimeout(ruheUhr); ruheUhr = setTimeout(() => {
+    if (finger) return ruhe();
+    if (fahrt) return; wischt = false; if (!tabs || breit) return; const ziel = NR(tab) * tabs.clientWidth; if (Math.abs(tabs.scrollLeft - ziel) > 1) tabs.scrollLeft = ziel; hintergrund(NR(tab)); if (nachholen) zeichnen();
+  }, 90);
+}
+// Von selbst hinüberfahren, zum Beispiel nach dem Tippen auf ein Outfit (320 ms, läuft weich aus)
+function fahre(v) {
+  if (!tabs || breit || tab === v) return; if (matchMedia('(prefers-reduced-motion:reduce)').matches) { tab = v; return; }
+  cancelAnimationFrame(fahrt); const von = tabs.scrollLeft, weg = NR(v) * tabs.clientWidth - von, t0 = performance.now(), T0 = tabs; T0.style.scrollSnapType = 'none';
+  const ende = () => { cancelAnimationFrame(fahrt); fahrt = 0; clearTimeout(not); T0.style.scrollSnapType = ''; T0.removeEventListener('pointerdown', ende); ruhe(); };
+  const not = setTimeout(() => { T0.scrollLeft = von + weg; gewischt(); ende(); }, 720); T0.addEventListener('pointerdown', ende);
+  const schritt = (z) => { const p = Math.max(0, Math.min(1, (z - t0) / 320)); T0.scrollLeft = von + weg * (1 - (1 - p) ** 3); if (p < 1) fahrt = requestAnimationFrame(schritt); else { gewischt(); ende(); } };
+  fahrt = requestAnimationFrame(schritt);
+}
+function tabsBauen() {
+  ui.innerHTML = `<div id="tabs">${TABS.map(([v]) => `<section class="tabseite" data-tab="${v}"><div class="innen"></div></section>`).join('')}</div><div id="unten"></div>`; tabs = $('#tabs');
+  tabs.firstElementChild.prepend($('#gl')); let dran = false;
+  tabs.addEventListener('scroll', () => { if (Math.abs(tabs.scrollLeft - NR(tab) * tabs.clientWidth) > 1 && !fahrt) wischt = true; ruhe(); if (dran) return; dran = true; requestAnimationFrame(() => { dran = false; gewischt(); }); }, { passive: true });
+  tabs.addEventListener('touchstart', () => { finger = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) tabs.addEventListener(n, (e) => { finger = e.touches.length > 0; }, { passive: true });
+}
+
 // ── Zeichnen ──
+// Setzt nur neu, was sich geändert hat, und behält dabei die Scrollposition.
+function fuelle(el, html) {
+  if (el.altesHtml === html) return; const merk = [...el.querySelectorAll('.reihe,.scroll')].map((e) => [e.className, e.scrollLeft, e.scrollTop]);
+  el.innerHTML = html; el.altesHtml = html;
+  for (const e of el.querySelectorAll('.reihe,.scroll')) { const m = merk.find((x) => x[0] === e.className); if (m) { e.scrollLeft = m[1]; e.scrollTop = m[2]; } }
+  // Der gewählte Eintrag bleibt in seitlich scrollbaren Reihen sichtbar
+  for (const e of el.querySelectorAll('.reihe')) { const g = e.querySelector('[aria-pressed=true]'); if (!g) continue; const q = g.getBoundingClientRect(), p = e.getBoundingClientRect(); if (q.right > p.right - 4) e.scrollLeft += q.right - p.right + 24; else if (q.left < p.left) e.scrollLeft -= p.left - q.left + 24; }
+}
 function zeichnen() {
-  const merk = [...ui.querySelectorAll('.reihe,.scroll')].map((e) => [e.className, e.scrollLeft, e.scrollTop]), fok = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
+  if (wischt) { nachholen = true; return; } nachholen = false; // nie unter dem wischenden Finger neu zeichnen
+  const fok = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
   breit = app.clientWidth >= 820; app.classList.toggle('breit', breit); app.dataset.tab = tab;
   if (!bereit) return;
-  ui.innerHTML = seite();
-  for (const e of ui.querySelectorAll('.reihe,.scroll')) { const m = merk.find((x) => x[0] === e.className); if (m) { e.scrollLeft = m[1]; e.scrollTop = m[2]; } }
-  // Der gewählte Eintrag bleibt in seitlich scrollbaren Reihen sichtbar
-  for (const e of ui.querySelectorAll('.reihe')) { const g = e.querySelector('[aria-pressed=true]'); if (!g) continue; const q = g.getBoundingClientRect(), p = e.getBoundingClientRect(); if (q.right > p.right - 12) e.scrollLeft += q.right - p.right + 24; else if (q.left < p.left) e.scrollLeft -= p.left - q.left + 24; }
-  if (fok) [...ui.querySelectorAll('button')].find((b) => b.dataset.a === fok[0] && b.dataset.v === fok[1])?.focus({ preventScroll: true });
+  const ganz = seite();
+  if (ganz !== null) { if (tabs) { $('#hb').after($('#gl')); tabs = null; ui.innerHTML = ''; ui.altesHtml = null; } fuelle(ui, ganz); hintergrund(NR(tab)); }
+  else {
+    if (!tabs) { ui.altesHtml = null; tabsBauen(); }
+    for (const s of tabs.children) { fuelle($('.innen', s), handySeite(s.dataset.tab)); s.inert = s.dataset.tab !== tab; } fuelle($('#unten'), leiste());
+    if (!fahrt) { const z = NR(tab) * tabs.clientWidth; if (Math.abs(tabs.scrollLeft - z) > 1) tabs.scrollLeft = z; hintergrund(NR(tab)); }
+  }
+  if (fok && !document.activeElement?.dataset?.a) [...ui.querySelectorAll('button')].find((b) => b.dataset.a === fok[0] && b.dataset.v === fok[1] && !b.closest('[inert]'))?.focus({ preventScroll: true });
   lage(); standZeigen();
 }
 function lage() {
   const b = $('.buehne', ui); A.zeigen(!!b); if (!b) return;
-  const W = app.clientWidth, H = app.clientHeight, p = app.getBoundingClientRect(), r = b.getBoundingClientRect(), k = p.width / W || 1, x = (r.left - p.left) / k, y = (r.top - p.top) / k, w = r.width / k, h = r.height / k;
-  const pf = Math.min(h - 6, w / (breit ? .58 : .5)), cx = (x + w / 2) / W, cy = (y + h - 6 - pf / 2 - (h - 6 - pf) * (breit ? .5 : .3)) / H;
+  const W = app.clientWidth, H = app.clientHeight, p = (tabs?.firstElementChild || app).getBoundingClientRect(), r = b.getBoundingClientRect(), x = r.left - p.left, y = r.top - p.top, w = r.width, h = r.height;
+  // Am Handy nutzt der Avatar die Breite bis fast an den Bildschirmrand
+  const pf = Math.min(h - 6, breit ? w / .58 : (w + 8) / .47), cx = (x + w / 2 + (breit ? 0 : 3)) / W, cy = (y + h - 6 - pf / 2 - (h - 6 - pf) * (breit ? .5 : .35)) / H;
   A.buehne(W, H, { cx, cy, h: pf / H }); app.style.setProperty('--lx', cx * 100 + '%'); app.style.setProperty('--ly', cy * 100 + '%');
+  // Nur auf der Figur selbst wird gedreht, daneben lässt sich der Tab wischen
+  const g = $('.griff', b); if (g) { const gw = pf * .32; g.style.cssText = `left:${cx * W - x - gw / 2}px;width:${gw}px;top:${cy * H - y - pf / 2}px;height:${pf}px`; }
 }
 
 // ── Blätter ──
@@ -224,9 +282,9 @@ const umschalten = (l, x) => l.includes(x) ? l.filter((y) => y !== x) : [...l, x
 function aufnehmen(t) { const id = 't' + [t.vorne, t.hinten].filter(Boolean).sort()[0]; merke('teile', id, { ...t, name: t.name.trim() || EINZAHL[t.kat], neu: Date.now() }); const z = PLATZ[t.kat]; if (!T(an[z])) an = { ...an, [z]: id }; schreibe('ks_an', an); return id; }
 const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'teil', id, t: structuredClone(T(id)) }; };
 const TUN = {
-  tab(v) { tab = v; filter = 'Alle'; requestAnimationFrame(() => minimieren(true)); }, kat(v) { kat = v; }, filter(v) { filter = v; },
+  tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; }, filter(v) { const i = v.indexOf(':'); filter[v.slice(0, i)] = v.slice(i + 1); },
   tragen(v) { const s = PLATZ[T(v).kat]; tragen({ ...an, [s]: an[s] === v ? null : v }); }, leer(v) { tragen({ ...an, [v]: null }); },
-  outfit(v) { tragen(daten.outfits[v].an); if (!breit) { tab = 'anziehen'; kat = 'Outfits'; } },
+  outfit(v) { tragen(daten.outfits[v].an); if (!breit) { kat = 'Outfits'; fahre('anziehen'); } },
   dreh() { A.wenden(); }, undo() { if (!verlauf.length) return melde('Nichts zum Zurücknehmen'); an = sauber(verlauf.pop()); schreibe('ks_an', an); ankleiden(true); },
   wolke() { if (drive.verbunden()) { allesHolen(true); return; } drive.anmelden().then(() => { zeichnen(); allesHolen(true); }, stoerung); },
   neu(v) { const p = vorschlaege().find(([a]) => a.id === v); if (p) form = { art: 'teil', t: entwurf(p) }; },
@@ -238,7 +296,7 @@ const TUN = {
   loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id; merke('teile', id, { weg: true }); daten.teile[id] = { weg: true, t: daten.teile[id].t }; schreibe('ks_daten', daten); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null; melde('Teil entfernt, das Foto bleibt in Drive'); },
   speichern() { const j = jetzt(); if (j) return melde('Schon gespeichert als «' + j.name + '»'); form = { art: 'outfit', name: '', tags: [] }; },
   fkat(v) { form.t.kat = v; teilMerken(); }, ftag(v) { formTags((l) => umschalten(l, v)); },
-  anzieh(v) { const z = PLATZ[T(v).kat]; if (an[z] !== v) { tragen({ ...an, [z]: v }); if (!breit) { tab = 'anziehen'; kat = T(v).kat; } } form = null; },
+  anzieh(v) { const z = PLATZ[T(v).kat]; if (an[z] !== v) { tragen({ ...an, [z]: v }); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
   aendern(v) { const o = daten.outfits[v]; $('#hinweis').classList.remove('an'); form = { art: 'outfit', id: v, name: o.name, tags: o.tags }; },
   loeschen(v) { if (!form.sicher) { form.sicher = true; return; } daten.outfits[v] = { t: daten.outfits[v].t }; merke('outfits', v, { weg: true }); form = null; melde('Outfit gelöscht'); },
   sichern() {
@@ -250,11 +308,11 @@ const TUN = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
-function aufleuchten(a, v) { const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
+function aufleuchten(a, v) { const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
 document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
 document.addEventListener('submit', (e) => { e.preventDefault(); const t = $('#neuertag').value.trim(); if (!t) return; if (!anlaesse().includes(t)) { daten.anlaesse.push(t); gesichert(); } formTags((l) => l.includes(t) ? l : [...l, t]); zeichnen(); zeigeBlatt(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && form) { form = null; zeigeBlatt(); } if (!form && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
-let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest('.buehne')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
+let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
 new ResizeObserver(() => zeichnen()).observe(app);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !bereit) return; standZeigen(); if (drive.verbunden() && Date.now() - letzterSync > 60000) allesHolen(); });

@@ -5,12 +5,17 @@ button,input{font:inherit;color:inherit}button{border:0;background:none;padding:
 button{transition:transform .06s}button:active{transform:scale(.96)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 /* Farben je Tab: Verlauf, Akzent, Glastönung */
-#app{--v1:#0c4a6e;--v2:#0891b2;--akz:#075985;--glas:214,240,252;--ink:#06192b;--so:env(safe-area-inset-top);--su:max(12px,env(safe-area-inset-bottom));position:fixed;inset:0;overflow:hidden;isolation:isolate}
-#app[data-tab=outfits]{--v1:#1e3a8a;--v2:#7c3aed;--akz:#5b21b6;--glas:230,224,255}
-#app[data-tab=schrank]{--v1:#064e3b;--v2:#0d9f6e;--akz:#065f46;--glas:214,248,232}
-#hinter,#gl,#ui{position:absolute;inset:0;width:100%;height:100%}#gl{pointer-events:none}#ui{display:flex;flex-direction:column}
-#hinter{background:radial-gradient(ellipse 58% 44% at var(--lx,50%) var(--ly,40%),rgba(255,255,255,.46),rgba(255,255,255,0)),linear-gradient(135deg,var(--v1),var(--v2))}
-.breit #hinter{background:radial-gradient(ellipse 30% 56% at var(--lx,50%) var(--ly,48%),rgba(255,255,255,.46),rgba(255,255,255,0)),linear-gradient(135deg,var(--v1),var(--v2))}
+#app[data-tab=anziehen],[data-tab=anziehen]{--v1:#0c4a6e;--v2:#0891b2;--akz:#075985;--glas:214,240,252}
+#app{--ink:#06192b;--so:env(safe-area-inset-top);--su:max(12px,env(safe-area-inset-bottom));position:fixed;inset:0;overflow:hidden;isolation:isolate}
+[data-tab=outfits]{--v1:#1e3a8a;--v2:#7c3aed;--akz:#5b21b6;--glas:230,224,255}
+[data-tab=schrank]{--v1:#064e3b;--v2:#0d9f6e;--akz:#065f46;--glas:214,248,232}
+.hinter,#gl,#ui{position:absolute;inset:0;width:100%;height:100%}#gl{pointer-events:none}#ui{display:flex;flex-direction:column}
+/* Oben beginnt der Verlauf in der Farbe der Statusleiste, damit kein Übergang sichtbar ist */
+.hinter{background:linear-gradient(var(--v1),rgba(0,0,0,0)),radial-gradient(ellipse 58% 44% at var(--lx,50%) var(--ly,40%),rgba(255,255,255,.46),rgba(255,255,255,0)),linear-gradient(135deg,var(--v1),var(--v2));background-size:100% calc(var(--so) + 150px),100% 100%,100% 100%;background-repeat:no-repeat}
+/* Drei Seiten nebeneinander, wischen macht der Browser */
+#tabs{width:100%;height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:auto;overscroll-behavior-x:contain;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
+.tabseite{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}.innen{position:relative;height:100%;display:flex;flex-direction:column}
+.breit .hinter{background:radial-gradient(ellipse 30% 56% at var(--lx,50%) var(--ly,48%),rgba(255,255,255,.46),rgba(255,255,255,0)),linear-gradient(135deg,var(--v1),var(--v2));background-size:auto}
 #start{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;text-align:center;padding:24px}
 
 /* Glas */
@@ -19,28 +24,30 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .rund{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 3px 12px rgba(3,16,36,.18)}
 .haupt,.neben{min-height:46px;padding:0 18px;border-radius:23px;font-size:15px;font-weight:700;text-align:center;white-space:nowrap}
 .haupt{background:var(--akz);color:#fff}.neben{background:rgba(255,255,255,.8);color:var(--ink)}
-.scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.reihe{display:flex;overflow-x:auto;scrollbar-width:none}.reihe>*{flex:none}.scroll::-webkit-scrollbar,.reihe::-webkit-scrollbar{display:none}
+.scroll{overflow-y:auto;overscroll-behavior:auto contain;scrollbar-width:none}.reihe{display:flex;overflow-x:auto;scrollbar-width:none}.reihe>*{flex:none}.scroll::-webkit-scrollbar,.reihe::-webkit-scrollbar{display:none}
 
-.kopf{flex:none;display:flex;align-items:center;gap:8px;padding:calc(12px + var(--so)) 14px 8px}.kopf h1{flex:1;overflow-wrap:anywhere;font-size:28px;line-height:1.1;letter-spacing:-.02em}
+.kopf{flex:none;display:flex;align-items:center;gap:8px;padding:calc(8px + var(--so)) 14px 10px}.kopf h1{flex:1;overflow-wrap:anywhere;font-size:28px;line-height:1.1;letter-spacing:-.02em}
 /* Reiter aus dem GTA-Entwurf */
-.balken{flex:none;margin:0 12px;padding:4px;gap:2px;border-radius:16px}
+.balken{flex:none;margin:0 14px;padding:4px;gap:2px;border-radius:16px}
 .balken button{min-height:44px;padding:0 14px;border-radius:12px;font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
 .balken button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.18)}
-.mitte{flex:1;min-height:0;display:flex;padding:10px 12px}
+.mitte{flex:1;min-height:0;display:flex;padding:10px 14px}
+/* Handy: alle sechs Kategorien passen nebeneinander, nichts ist abgeschnitten */
+#app:not(.breit) .balken{padding:3px;gap:0;justify-content:space-between}#app:not(.breit) .balken button{flex:1 0 auto;padding:0 clamp(4px,1.45vw,16px);font-size:clamp(14px,4.05vw,21px);letter-spacing:.01em;text-align:center}
 .liste{flex:0 0 46%;align-self:flex-start;max-height:100%;padding:5px}
 .liste button{width:100%;min-height:56px;padding:4px 6px 4px 11px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:16px;font-size:15px;font-weight:600;line-height:1.2}.liste button span{overflow-wrap:break-word;hyphens:auto}
 .liste button+button{margin-top:2px}.liste button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.16)}
 .liste img{flex:none;width:34px;height:46px;object-fit:contain}.liste p{padding:8px 11px;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.buehne{position:relative;flex:1;min-height:0;touch-action:none;cursor:grab}.buehne:active{cursor:grabbing}.buehne .rund{position:absolute;right:0;bottom:0}
-.fuss{flex:none;margin:0 12px 10px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px}.fuss>div{flex:1}.fuss b{display:block;font-size:18px;line-height:1.2}.fuss span{font-size:13px}
+.buehne{position:relative;flex:1;min-height:0;cursor:grab}.breit .buehne,.griff{touch-action:none}.griff{position:absolute}.buehne:active{cursor:grabbing}.buehne .rund{position:absolute;right:0;bottom:0}
+.fuss{flex:none;margin:0 14px 10px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:8px}.fuss>div{flex:1}.fuss b{display:block;font-size:18px;line-height:1.2}.fuss span{font-size:13px}
 /* Tableiste: ausgeklappt mit Text, minimiert nur Symbole. Der Platz darunter bleibt gleich, damit nichts springt. */
-.leiste{position:absolute;z-index:3;bottom:var(--su);left:50%;width:calc(100% - 24px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:30px;transition:width .25s cubic-bezier(.4,0,.2,1)}
+.leiste{position:absolute;z-index:3;bottom:var(--su);left:50%;width:calc(100% - 28px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:30px;transition:width .25s cubic-bezier(.4,0,.2,1)}
 .leiste span{overflow:hidden;white-space:nowrap;max-height:19px;max-width:90px;transition:max-height .25s cubic-bezier(.4,0,.2,1),max-width .25s cubic-bezier(.4,0,.2,1),margin .25s,opacity .18s}
 .mini .leiste{width:176px}.mini .leiste span{max-height:0;opacity:0}
 .leiste button{flex:1;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:height .25s cubic-bezier(.4,0,.2,1),padding .25s;border-radius:26px;font-size:13px;font-weight:600}.leiste button[aria-pressed=true]{background:var(--akz);color:#fff}
 
 /* Outfits und Schrank */
-.filter{flex:none;gap:8px;padding:4px 14px 10px}.filter .chip{border-radius:22px}
+.filter{flex:none;overscroll-behavior-x:contain;gap:8px;padding:4px 14px 10px}.filter .chip{border-radius:22px}
 .chip{min-height:44px;padding:0 15px;border-radius:22px;background:rgba(255,255,255,.75);font-weight:600;white-space:nowrap}.chip[aria-pressed=true]{background:var(--akz);color:#fff}.filter .chip[aria-pressed=true]{background:#fff;color:var(--ink)}
 .inhalt{flex:1;min-height:0;padding:2px 14px 16px}.gitter{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .karte{position:relative}.karte.an{background:rgba(255,255,255,.94)}
@@ -87,3 +94,5 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 @media(prefers-reduced-motion:no-preference){#blatt.an section{animation:hoch .24s cubic-bezier(.2,.8,.2,1)}@keyframes hoch{from{transform:translateY(40px)}}}
 @media(prefers-reduced-motion:reduce){.leiste,.leiste *{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.glas{background:rgb(var(--glas))}}
+/* Karten beginnen oben, auch wenn der Name daneben zwei Zeilen braucht */
+.gruppe .teil{align-self:start}
