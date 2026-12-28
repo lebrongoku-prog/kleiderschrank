@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=19';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=19';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=19';
-import * as drive from './drive.js?v=19';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=20';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=20';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=20';
+import * as drive from './drive.js?v=20';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -105,7 +105,7 @@ function tragen(neu) { if (anders(neu)) { verlauf = [...verlauf, sauber(an)].sli
 
 // Vorschaubilder am Avatar: einmal rechnen, dann auf dem Gerät behalten
 const bilder = new Map(), schlange = new Map(); let rechnet = false;
-const bildName = (l) => l.filter(Boolean).map(signatur).join('#');
+const FORM = 'f2#', bildName = (l) => { const s = l.filter(Boolean).map(signatur).join('#'); return s && FORM + s; }; // FORM ändern, wenn der Avatar anders aussieht: rechnet alle Vorschaubilder neu
 function vorschau(l) { const k = bildName(l); if (!k) return LEER; const b = bilder.get(k); if (b) return b; if (!schlange.has(k)) { schlange.set(k, l.filter(Boolean)); rechnen(); } return LEER; }
 async function rechnen() {
   if (rechnet || !A) return; rechnet = true;

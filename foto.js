@@ -1,5 +1,5 @@
 // Fotos vorbereiten: freistellen, zuschneiden, ausmessen, Vorder- und Rückseite zusammenfinden.
-import { canvas2d } from './avatar.js?v=19';
+import { canvas2d } from './avatar.js?v=20';
 const MAX = 900, N = 32;
 
 // Fotos ohne durchsichtigen Hintergrund: vom Rand her alles entfernen, was der Randfarbe ähnlich ist.
@@ -55,9 +55,10 @@ function messen(c) {
 }
 
 // Lage am Körper in Avatar-Einheiten. sitz = [Grösse, Höhe, Ausschnitt] von Hand nachgestellt.
+// Angezogen legt sich der Stoff um den Körper, darum ist er von vorne schmaler als flach auf dem Foto (w kleiner als flach)
 export function lage(form, unten, [gross = 0, hoch = 0, aus = 0] = []) {
-  const q = unten ? form.huefte : form.rumpf, w = 195 / q.b * (1 + gross * .03); let h = w * form.h / form.b, y = (unten ? 304 : 97) - form.oben * h - hoch * 4;
-  if (unten && y + form.unten * h > 712) h = (712 - y) / form.unten;
+  const q = unten ? form.huefte : form.rumpf, flach = 195 / q.b * (1 + gross * .03), w = flach * (unten ? .76 : .94); let h = flach * form.h / form.b, y = (unten ? 304 : 97) - form.oben * h - hoch * 4;
+  if (unten && y + form.unten * h > 706) h = (706 - y) / form.unten;
   const feld = { x: 200 - q.m * w, y, w, h };
   return unten ? { feld, art: 'unten', tiefe: .13 } : { feld, art: 'oben', tiefe: .155, kragen: [(200 - feld.x) / w, (102.5 - y) / h, 31 / w, 32 * (1 + aus * .15) / h] };
 }
