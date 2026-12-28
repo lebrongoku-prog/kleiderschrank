@@ -12,10 +12,11 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 #app[data-tab=anziehen],[data-tab=anziehen]{--v1:#0c4a6e;--v2:#0891b2;--akz:#075985;--glas:214,240,252}
 #app{--ink:#06192b;--so:env(safe-area-inset-top);--su:max(12px,env(safe-area-inset-bottom));position:fixed;inset:0;overflow:hidden}
 [data-tab=outfits]{--v1:#1e3a8a;--v2:#7c3aed;--akz:#5b21b6;--glas:230,224,255}
+[data-tab=kalender]{--v1:#831843;--v2:#db2777;--akz:#9d174d;--glas:255,226,240}
 [data-tab=schrank]{--v1:#064e3b;--v2:#10b981;--akz:#065f46;--glas:214,248,232}
 #gl,#ui{position:absolute;inset:0;width:100%;height:100%}#gl{pointer-events:none}#ui{display:flex;flex-direction:column}
 .hinter{position:fixed;inset:0;padding-top:env(safe-area-inset-top);z-index:-1;pointer-events:none;background:linear-gradient(135deg,var(--v1),var(--v2))}
-/* Drei Seiten nebeneinander, wischen macht der Browser */
+/* Vier Seiten nebeneinander, wischen macht der Browser */
 #tabs{width:100%;height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:auto;overscroll-behavior-x:contain;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
 .tabseite{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}.innen{position:relative;height:100%;display:flex;flex-direction:column}
 #start{position:absolute;inset:0;display:grid;place-items:center;font-size:18px;text-align:center;padding:24px}
@@ -48,10 +49,10 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 /* Tableiste: ausgeklappt mit Text, minimiert nur Symbole. Der Platz darunter bleibt gleich, damit nichts springt. */
 .leiste{background:linear-gradient(150deg,rgba(var(--glas),.8),rgba(var(--glas),.54) 48%,rgba(var(--glas),.66));position:absolute;z-index:3;bottom:var(--su);left:50%;width:calc(100% - 28px);transform:translateX(-50%);display:flex;gap:2px;padding:4px;border-radius:30px;transition:width .25s cubic-bezier(.4,0,.2,1)}
 .leiste span{overflow:hidden;white-space:nowrap;max-height:19px;max-width:90px;transition:max-height .25s cubic-bezier(.4,0,.2,1),max-width .25s cubic-bezier(.4,0,.2,1),margin .25s,opacity .18s}
-.mini .leiste{width:176px}.mini .leiste span{max-height:0;opacity:0}
+.mini .leiste{width:232px}.mini .leiste span{max-height:0;opacity:0}
 .leiste button{position:relative;z-index:1;flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:height .25s cubic-bezier(.4,0,.2,1),padding .25s,color .3s cubic-bezier(.4,0,.2,1);border-radius:26px;font-size:13px;font-weight:600}.leiste button[aria-pressed=true]{color:#fff}
 /* Gefüllte Pille, gleitet wie in FitTrack (.3s) zum neuen Tab und wechselt dabei die Farbe. Alle Knöpfe sind gleich breit. */
-.leiste .gleiter{position:absolute;z-index:0;pointer-events:none;top:4px;bottom:4px;left:4px;width:calc((100% - 12px)/3);transform:translateX(calc(var(--i,0)*(100% + 2px)));border-radius:26px;background:var(--akz);transition:transform .3s cubic-bezier(.4,0,.2,1),background-color .3s cubic-bezier(.4,0,.2,1)}
+.leiste .gleiter{position:absolute;z-index:0;pointer-events:none;top:4px;bottom:4px;left:4px;width:calc((100% - 14px)/4);transform:translateX(calc(var(--i,0)*(100% + 2px)));border-radius:26px;background:var(--akz);transition:transform .3s cubic-bezier(.4,0,.2,1),background-color .3s cubic-bezier(.4,0,.2,1)}
 
 /* Outfits und Schrank */
 .chip{min-height:44px;padding:0 15px;border-radius:22px;background:rgba(255,255,255,.75);font-weight:600;white-space:nowrap}.chip[aria-pressed=true]{background:var(--akz);color:#fff}
@@ -171,14 +172,18 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 .tagchip{display:inline-flex;align-items:center;gap:6px}.tagchip svg{width:18px;height:18px}.datumzeile input{flex:1;min-width:0;-webkit-appearance:none;appearance:none}#blatt .datumzeile .haupt{flex:none}
 .dazu{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.dazu button{padding:10px 6px;border-radius:18px;background:rgba(255,255,255,.6);text-align:center}.dazu button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 2px var(--akz)}.dazu img{width:100%;height:110px;object-fit:contain}.dazu b{display:block;padding-top:6px;font-size:13px;line-height:1.2;overflow-wrap:anywhere}
 /* Trage-Kalender */
-#kal{position:absolute;inset:0;z-index:6;background:linear-gradient(135deg,var(--v1),var(--v2));color:#fff;opacity:0;visibility:hidden;transform:translateY(24px);transition:opacity .2s,transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}#kal.an{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .28s cubic-bezier(.2,.8,.2,1)}
-.kinnen{height:100%;padding:calc(10px + var(--so)) max(14px,50% - 480px) calc(20px + var(--su))}.kinnen header{display:flex;align-items:center;gap:8px;margin-bottom:12px}.kinnen h2{flex:1;font-size:24px;letter-spacing:-.02em}#kal header .rund{border-radius:14px;background:rgba(255,255,255,.18);color:#fff;box-shadow:none}#kal header .rund:disabled{opacity:.35}
+.kwahl{display:flex;padding:4px;gap:2px;border-radius:24px}.kwahl button{flex:1;min-height:44px;border-radius:20px;text-align:center;font-weight:600}.kwahl [aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.16)}
+.kleiste{display:flex;align-items:center;gap:8px;min-height:44px;margin:12px 0}.kleiste h2{flex:1;font-size:21px;line-height:1.15;letter-spacing:-.02em}.kleiste .rund{border-radius:14px;background:rgba(255,255,255,.18);color:#fff;box-shadow:none}.kleiste .rund:disabled{opacity:.35}
+.kwoche{display:grid;gap:8px}.kwtag{display:flex;align-items:center;gap:8px;padding:8px;min-height:62px;border-radius:20px}.kwtag h3{flex:none;width:40px;text-align:center}.kwtag h3 b,.kwtag h3 i{display:block;font-style:normal}.kwtag h3 b{font-size:13px;font-weight:600}.kwtag h3 i{font-size:20px;line-height:30px;font-variant-numeric:tabular-nums}.kwtag.heute h3 i{border-radius:15px;background:var(--akz);color:#fff}.kwtag>div{flex:1;display:grid;gap:6px}.kwtag.spaeter{opacity:.55}.kwtag>.eknopf{flex:none}
+.kjahr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kjahr section{padding:6px 6px 8px;border-radius:18px}.kname{width:100%;min-height:36px;padding:0 6px;font-size:15px;font-weight:700}.kname:disabled{opacity:.5}
 .kgitter{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding:10px 8px;touch-action:pan-y;-webkit-user-select:none;user-select:none}.kgitter>b{padding-bottom:4px;text-align:center;font-size:13px}
 .ktag{position:relative;height:clamp(56px,9.200vh,84px);padding:4px 2px 2px;display:flex;flex-direction:column;align-items:center;border-radius:12px}.ktag i{font-style:normal;font-size:13px;font-weight:600;line-height:18px;min-width:22px;text-align:center;font-variant-numeric:tabular-nums}.ktag img{flex:1;min-height:0;width:100%;object-fit:contain;pointer-events:none}.ktag:disabled{opacity:.4}
 .ktag.heute i{border-radius:9px;background:var(--akz);color:#fff}.ktag[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.16)}.ktag em{position:absolute;right:2px;bottom:2px;min-width:18px;height:18px;border-radius:9px;background:var(--ink);color:#fff;font:700 12px/18px -apple-system,BlinkMacSystemFont,Arial,sans-serif;text-align:center}
 .kdetail{margin-top:12px;padding:14px;display:grid;gap:10px}.kdetail h3{font-size:18px}.kzeile{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:16px;background:rgba(255,255,255,.55)}.kzeile img{flex:none;width:44px;height:64px;object-fit:contain}.kzeile div{flex:1}.kzeile b,.kzeile span{display:block;line-height:1.25;overflow-wrap:anywhere}.kzeile span{font-size:13px}
-.breit .kinnen{padding-top:calc(20px + var(--so))}.breit .kspalten{display:grid;grid-template-columns:minmax(0,1.700fr) minmax(0,1fr);gap:16px;align-items:start}.breit .kdetail{margin-top:0}#app.festbalken .kinnen{padding-top:10px}
-@media(prefers-reduced-motion:reduce){#kal,#kal.an{transition:none}}
+.kgitter.klein{gap:1px;padding:0;touch-action:auto}.klein>b{padding:0;font-size:11px;font-weight:600;line-height:16px}.klein .ktag{height:36px;padding:0;justify-content:center;border-radius:6px}.klein .ktag i{min-width:18px;font-size:11px;font-weight:500}.klein .ktag.voll{background:rgba(255,255,255,.6)}.klein .ktag.voll i{display:none}.klein .ktag em{right:0;bottom:0;min-width:14px;height:14px;font-size:11px;line-height:14px}.klein .ktag.heute{box-shadow:inset 0 0 0 2px var(--akz)}.klein .ktag.heute i{background:none;color:inherit}
+.breit .voll{justify-content:center}.breit .voll .inhalt{padding:3px;max-width:1240px}.breit .kwahl{width:360px;float:left}.breit .kleiste{margin:4px 0 16px 384px}.breit .kleiste h2{font-size:24px}.breit .kspalten{display:grid;grid-template-columns:minmax(0,1.700fr) minmax(0,1fr);gap:16px;align-items:start}.breit .kdetail{margin-top:0}
+.breit .kwoche{grid-template-columns:repeat(7,minmax(0,1fr));align-items:start}.breit .kwtag{flex-direction:column;align-items:stretch;min-height:320px;padding:12px 8px}.breit .kwtag h3{width:auto}.breit .kwtag h3 i{width:30px;margin:0 auto}.breit .kwtag>div{align-content:start;text-align:center}.breit .kwtag .kzeile{flex-direction:column;padding:10px 6px 4px}.breit .kwtag .kzeile img{width:100%;height:170px}.breit .kwtag>.eknopf{align-self:center}
+.breit .kjahr{grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}.breit .klein .ktag{height:42px}
 
 /* Schichten am Oberkörper und Öffnung einer Jacke */
 .schichten{display:grid;gap:8px}.schichten>span{font-size:13px;font-weight:600}.schichten .kzeile img{height:52px}.schichten .kzeile .eknopf{width:40px;background:rgba(255,255,255,.7)}.schichten .tagpille{margin-top:4px}
