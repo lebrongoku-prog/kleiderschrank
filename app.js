@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=18';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=18';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=18';
-import * as drive from './drive.js?v=18';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=19';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=19';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=19';
+import * as drive from './drive.js?v=19';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -12,6 +12,7 @@ const I = {
   wolke: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.460h.350a3.750 3.750 0 0 1 0 7.500z"/>'), minus: svg('<path d="M5 12h14"/>'),
   neu: svg('<path d="M21 4v6h-6M3 20v-6h6"/><path d="M4.500 9A8 8 0 0 1 18 6.300L21 10M3 14l3 3.700A8 8 0 0 0 19.500 15"/>'), filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), links: svg('<path d="m15 5-7 7 7 7"/>'), hoch: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), korb: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   rad: svg('<g stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g>', 22), // Zahnrad aus FitTrack
+  vergleich: svg('<rect x="3.500" y="4" width="7" height="16" rx="2"/><rect x="13.500" y="4" width="7" height="16" rx="2"/>'), schieber: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 2v20"/>'), tausch: svg('<path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>'), griff: svg('<path d="m9 7-5 5 5 5M15 7l5 5-5 5"/>'),
   mehr: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'), l: svg('<path d="m15 5-7 7 7 7"/>'), r: svg('<path d="m9 5 7 7-7 7"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), zu: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
   anziehen: svg('<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 2-2.200 3-4 3S9 6 8 4z"/>'), outfits: svg('<path d="M9.700 6.300a2.300 2.300 0 1 1 3.500 2c-.800.500-1.200.900-1.200 1.700v.600l8.500 5.700c1.200.800.700 2.700-.800 2.700H4.300c-1.500 0-2-1.900-.800-2.700L12 10.600"/>'), schrank: svg('<rect x="4" y="3" width="16" height="17" rx="2"/><path d="M12 3v17M9.500 11v2M14.500 11v2M7 20v2M17 20v2"/>'),
 };
@@ -119,6 +120,13 @@ async function rechnen() {
 }
 const vorschauImg = (l, kl = '') => { const s = vorschau(l); return `<img class="${kl}" data-bild="${esc(bildName(l))}" src="${s}" alt="">`; };
 const outfitTeile = (o) => ZONEN.map((z) => T(o.an[z]));
+// Grosse Bilder für den Vergleich, gleicher Winkel und Ausschnitt wie die Vorschau. Nacheinander gerechnet, die letzten bleiben im Speicher.
+const grosse = new Map(); let kette = Promise.resolve();
+function grossBild(l, hinten) {
+  const k = bildName(l) + (hinten ? '|h' : '|v'); let p = grosse.get(k); if (p) return p;
+  p = kette.then(async () => A.bild(await dreiAlle(l), 650, 1200, { cx: .5, cy: .5, h: .97 }, hinten ? Math.PI - .35 : -.35)); kette = p.catch(() => {}); p.catch(() => grosse.delete(k));
+  grosse.set(k, p); if (grosse.size > 14) grosse.delete(grosse.keys().next().value); return p;
+}
 
 // ── Abgleich mit Google Drive ──
 const stoerung = (e) => { fortschritt = ''; zeichnen(); melde(e.message); };
@@ -188,7 +196,12 @@ function auswahl() {
   const leer = v && !teile().length ? `<p>${v === 1 ? 'Ein neues Teil wartet' : v + ' neue Teile warten'} im Schrank.</p>${B('tab', 'schrank', '<span>Jetzt einordnen</span>')}` : o ? '<p>Noch keine Outfits. Zieh etwas an und tippe auf «Speichern».</p>' : `<p>Noch nichts in «${esc(katName(kat))}».</p>`;
   return { akt: l[at], o, html: `<div class="liste glas scroll">${l.length ? `${html}<p>${at < 0 ? '–' : at + 1} / ${l.length}</p>` : leer}</div>` };
 }
-const outfitGitter = () => { const l = outfits().filter((o) => ok(o, 'outfits')); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : anzahl('outfits') ? nichts('outfits') : '<p class=\"satz\">Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.</p>'; };
+// Vergleich: vWahl sammelt zwei Outfits, vgl ist die offene Vergleichsseite
+let vWahl = null, vgl = null; const vListe = () => outfits().filter((o) => Object.keys(sauber(o.an)).length);
+const vKnopf = () => vListe().length > 1 ? B('vstart', '', I.vergleich, 'rund', 'aria-label="Outfits vergleichen"') : '', outfitKnoepfe = () => vWahl ? B('vab', '', 'Abbrechen', 'kopfsichern') : vKnopf() + filterKnopf('outfits');
+const vLos = () => vWahl ? `<div class="vunten">${B('vlos', '', 'Vergleichen', 'haupt', vWahl.length < 2 ? 'disabled' : '')}</div>` : '';
+const vGitter = () => { const l = vListe().filter((o) => ok(o, 'outfits') || vWahl.includes(o.id)); return `<h3>${vWahl.length === 2 ? 'Bereit zum Vergleichen' : vWahl.length ? 'Noch ein Outfit antippen' : 'Zwei Outfits antippen'}</h3><div class="gitter">${l.map((o) => { const n = vWahl.indexOf(o.id) + 1; return `<div class="karte glas${n ? ' an' : ''}">${B('vwahl', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span><i class="vnr">${n || ''}</i>`, 'wahl', P(!!n))}</div>`; }).join('')}</div>`; };
+const outfitGitter = () => { if (vWahl) return vGitter(); const l = outfits().filter((o) => ok(o, 'outfits')); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : anzahl('outfits') ? nichts('outfits') : '<p class=\"satz\">Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.</p>'; };
 const neuListe = () => { const v = vorschlaege(); return !v.length || anzahl('schrank') ? '' : `<h3>${v.length === 1 ? '1 neues Teil' : v.length + ' neue Teile'}</h3><div class="gruppe glas">${v.map(([a, b]) => B('neu', a.id, `<img src="${a.klein}" alt=""><b>${esc(schoenerName(a.name) || einzahl(katFuer(a.form.kat)))}</b><span>${b ? 'Vorne und hinten' : 'Nur ein Foto'}</span>`, 'teil')).join('')}${v.length > 1 ? B('alleNeu', '', 'Alle übernehmen', 'haupt breitknopf') : ''}</div>`; };
 const schrankListe = () => { const l = teile(), g = kats().map(({ id: k, name }) => { const q = l.filter((t) => t.kat === k && ok(t, 'schrank')); return q.length ? `<h3>${esc(name)}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b><span>${tg(t)}</span>`, 'teil', P(an[platz(t.kat)] === t.id))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (anzahl('schrank') ? nichts('schrank') : vorschlaege().length ? '' : '<p class=\"satz\">Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.</p>')); };
 
@@ -196,18 +209,18 @@ function seite() {
   if (!fotos.size && !drive.verbunden()) return `<div class="willkommen"><section class="glas"><h1>Kleiderschrank</h1><p>Verbinde dich mit Google, damit deine Fotos aus dem Drive-Ordner «Kleiderschrank» erscheinen. Die App liest sie nur und verändert sie nie.</p>${B('wolke', '', 'Mit Google verbinden', 'haupt')}</section></div>`;
   if (breit) {
     const etwas = Object.keys(sauber(an)).length > 0;
-    const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? '' : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
+    const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? '' : tab === 'outfits' ? outfitKnoepfe() : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
     if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest(tab)}</div></div>`;
     const j = jetzt();
     return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${rueckKnopf()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
   }
   return null; // Handy: drei Seiten nebeneinander, siehe handySeite
 }
-const rest = (b) => `<div class="inhalt scroll">${b === 'outfits' ? outfitGitter() : schrankListe()}</div>`;
+const rest = (b) => `<div class="inhalt scroll">${b === 'outfits' ? outfitGitter() : schrankListe()}</div>${b === 'outfits' ? vLos() : ''}`;
 // Kopfzeile wie in FitTrack: Symbol des Tabs links, Knöpfe rechts in jedem Tab an derselben Stelle
 const kopf = (b, knoepfe) => `<header class="kopf"><h1>${I[b]}<span class="nur-vorlesen">${TABS[NR(b)][1]}</span></h1>${knoepfe}${wolke()}</header>`;
 function handySeite(b) {
-  if (b !== 'anziehen') return `${kopf(b, filterKnopf(b) + (b === 'schrank' ? einstKnopf() : ''))}${rest(b)}`;
+  if (b !== 'anziehen') return `${kopf(b, b === 'outfits' ? outfitKnoepfe() : filterKnopf(b) + einstKnopf())}${rest(b)}`;
   const { html } = auswahl(), etwas = Object.keys(sauber(an)).length > 0;
   return `${kopf(b, etwas && !jetzt() ? B('speichern', '', 'Speichern', 'kopfsichern') : '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${rueckKnopf()}</div></div>`;
 }
@@ -233,7 +246,7 @@ function hintergrund(p) {
   if (app.classList.contains('festbalken') || app.classList.contains('streifen')) { document.documentElement.style.backgroundColor = ''; $('meta[name=theme-color]').content = RAND; }
   else if (document.documentElement.style.backgroundColor !== f) { document.documentElement.style.backgroundColor = f; $('meta[name=theme-color]').content = f; }
 }
-function tabSetzen(v) { tab = v; app.dataset.tab = v; leisteMarkieren(); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
+function tabSetzen(v) { tab = v; if (vWahl && v !== 'outfits') { vWahl = null; zeichnen(); } app.dataset.tab = v; leisteMarkieren(); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
 function gewischt() {
   const w = tabs?.clientWidth; if (!w || breit) return; const p = tabs.scrollLeft / w, n = TABS[Math.max(0, Math.min(TABS.length - 1, Math.round(p)))][0];
   hintergrund(p); if (n !== tab) tabSetzen(n);
@@ -293,6 +306,7 @@ function zeichnen() {
     if (!fahrt) { const z = NR(tab) * tabs.clientWidth; if (Math.abs(tabs.scrollLeft - z) > 1) tabs.scrollLeft = z; hintergrund(NR(tab)); }
   }
   if (fok && !document.activeElement?.dataset?.a) [...ui.querySelectorAll('button')].find((b) => b.dataset.a === fok[0] && b.dataset.v === fok[1] && !b.closest('[inert]'))?.focus({ preventScroll: true });
+  app.classList.toggle('waehlt', !!vWahl); if (vgl && !vgl.paar.every((id) => vListe().some((o) => o.id === id))) { vgl = null; vglZeigen(); }
   leisteMarkieren(); feldSetzen(feldVor); lage(); standZeigen(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
 }
 function lage() {
@@ -391,6 +405,25 @@ function updateErgebnis() {
   melde(da ? `Aktualisiert auf Version ${VERSION}` : 'Die neue Version ist noch nicht angekommen. Versuche es in ein paar Minuten nochmals.');
 }
 
+// Vergleichsseite: Ansicht 'zwei' zeigt zwei Avatare, 'schieber' einen Avatar mit verschiebbarer Trennlinie
+const vSeite = $('#vgl');
+function vglZeigen() {
+  vSeite.classList.toggle('an', !!vgl); vSeite.inert = !vgl; ui.inert = !!vgl || einstOffen; if (!vgl) return;
+  const zwei = vgl.art === 'zwei', os = vgl.paar.map((id) => ({ ...daten.outfits[id], id })), bild = (o, i) => `<img data-g="${i}" src="${vgl.hinten ? LEER : vorschau(outfitTeile(o))}" alt="${esc(o.name)}, ${vgl.hinten ? 'hinten' : 'vorne'}" draggable="false">`;
+  vSeite.innerHTML = `<div class="vinnen"><header><h2>Vergleich</h2>${B('vtausch', '', I.tausch, 'rund', 'aria-label="Seiten tauschen"')}${B('vzu', '', I.zu, 'rund', 'aria-label="Schliessen"')}</header>
+    <div class="vnamen">${os.map((o, i) => `<div class="vname glas">${B('vnach', i + ':-1', I.l, '', 'aria-label="Voriges Outfit"')}<b>${esc(o.name)}</b>${B('vnach', i + ':1', I.r, '', 'aria-label="Nächstes Outfit"')}</div>`).join('')}</div>
+    <div class="vbuehne ${vgl.art}">${zwei ? os.map((o, i) => `<div>${bild(o, i)}</div>`).join('') : `<div class="vl">${bild(os[0], 0)}</div><div class="vr">${bild(os[1], 1)}</div><div class="vlinie" role="slider" tabindex="0" aria-label="Trennlinie" aria-valuemin="0" aria-valuemax="100"><i>${I.griff}</i></div>`}</div>
+    <footer><div class="vschalter glas">${B('vseite', '', 'Vorne', '', P(!vgl.hinten))}${B('vseite', 'h', 'Hinten', '', P(vgl.hinten))}</div><div class="vschalter glas">${B('vart', 'zwei', I.vergleich, '', 'aria-label="Zwei Avatare" ' + P(zwei))}${B('vart', 'schieber', I.schieber, '', 'aria-label="Ein Avatar mit Schieber" ' + P(!zwei))}</div></footer></div>`;
+  vSchieben(vgl.x);
+  os.forEach((o, i) => { const n = $(`[data-g="${i}"]`, vSeite); grossBild(outfitTeile(o).filter(Boolean), vgl.hinten).then((s) => { if (n.isConnected) n.src = s; }, (e) => { console.warn('Vergleich:', e); if (n.isConnected) n.src = vorschau(outfitTeile(o)); }); });
+}
+function vSchieben(x) { vgl.x = Math.max(6, Math.min(94, x)); $('.vbuehne', vSeite).style.setProperty('--x', vgl.x + '%'); $('.vlinie', vSeite)?.setAttribute('aria-valuenow', Math.round(vgl.x)); }
+{ let x0 = null; const hin = (e) => { const r = $('.vbuehne', vSeite).getBoundingClientRect(); vSchieben((e.clientX - r.left) / r.width * 100); }; // zwei: seitlich wischen dreht beide, schieber: Linie folgt dem Finger
+  vSeite.addEventListener('pointerdown', (e) => { if (!vgl || !e.isPrimary || !e.target.closest('.vbuehne')) return; x0 = e.clientX; if (vgl.art === 'schieber') hin(e); });
+  addEventListener('pointermove', (e) => { if (x0 !== null && vgl?.art === 'schieber' && e.isPrimary) hin(e); });
+  addEventListener('pointerup', (e) => { if (x0 === null || !e.isPrimary) return; const d = e.clientX - x0; x0 = null; if (vgl?.art === 'zwei' && Math.abs(d) > 40) { vgl.hinten = !vgl.hinten; vglZeigen(); } });
+  addEventListener('pointercancel', () => { x0 = null; }); }
+
 const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben', farbeOffen = '';
 function einstZeigen() {
   einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = farbeOffen = ''; return; }
@@ -422,6 +455,10 @@ const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'te
 const TUN = {
   tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; },
   filter(v) { form = { art: 'filter', tab: v }; }, fkats(v) { const f = filter[form.tab]; f.kats = umschalten(f.kats, v); }, fanl(v) { const f = filter[form.tab]; f.anl = umschalten(f.anl, v); }, fleer(v) { filter[v] = { anl: [], kats: [] }; },
+  vstart() { vWahl = []; if (breit) return; $('.tabseite[data-tab=outfits] .inhalt')?.scrollTo({ top: 0 }); }, vab() { vWahl = null; },
+  vwahl(v) { vWahl = vWahl.includes(v) ? vWahl.filter((x) => x !== v) : [...vWahl.slice(-1), v]; }, vlos() { if (vWahl?.length !== 2) return; vgl = { paar: vWahl, art: lies('ks_vergleich', 'zwei') === 'schieber' ? 'schieber' : 'zwei', hinten: false, x: 50 }; vWahl = null; vglZeigen(); },
+  vzu() { vgl = null; vglZeigen(); }, vtausch() { vgl.paar = [...vgl.paar].reverse(); vglZeigen(); }, vseite(v) { vgl.hinten = v === 'h'; vglZeigen(); }, vart(v) { vgl.art = v; schreibe('ks_vergleich', v); vglZeigen(); },
+  vnach(v) { const [i, d] = v.split(':').map(Number), l = vListe().map((o) => o.id); if (l.length < 3) return melde('Speichere mehr Outfits, um hier zu wechseln'); let n = l.indexOf(vgl.paar[i]); do n = (n + d + l.length) % l.length; while (l[n] === vgl.paar[1 - i]); vgl.paar = vgl.paar.map((x, k) => k === i ? l[n] : x); vglZeigen(); },
   einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; versionPruefen(); }, aktualisieren() { aktualisieren(); }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
   efarbe(v) { farbeOffen = farbeOffen === v ? '' : v; einstZeigen(); }, efwahl(v) { const [n, id] = trenne(v), { farbe: _, ...x } = daten.anl[id]; merke('anl', id, n ? { ...x, farbe: n } : x); farbeOffen = ''; einstZeigen(); },
   ehoch(v) { const [k, id] = trenne(v), l = k === 'kats' ? kats() : liste(k), i = l.findIndex((x) => x.id === id); if (i < 1) return; [l[i - 1], l[i]] = [l[i], l[i - 1]]; l.forEach(({ id: n }, ord) => { if (daten[k][n].ord !== ord) merke(k, n, { ...daten[k][n], ord }); }); sicher = ''; einstZeigen(); },
@@ -458,13 +495,13 @@ const TUN = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
-function aufleuchten(a, v) { if (a === 'kat' || a === 'seite' || a === 'tab') return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
+function aufleuchten(a, v) { if (['kat', 'seite', 'tab', 'vseite', 'vart'].includes(a)) return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
 document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const k = e.target.dataset.neu, feld = k && $('#neu-' + k), name = feld?.value.trim(); if (!k) return; if (!name) return feld.focus();
   if (vergeben(k, name)) return melde('«' + name + '» gibt es schon'); neuerEintrag(k, name); feld.value = ''; feld.blur(); einstZeigen(); zeichnen(); melde('«' + name + '» hinzugefügt');
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } else if (vgl) TUN.vzu(); else if (vWahl) { vWahl = null; zeichnen(); } return; } if (vgl) { if (vgl.art === 'schieber' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) vSchieben(vgl.x + (e.key === 'ArrowLeft' ? -4 : 4)); return; } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
 // Statusleiste: iOS legt beim Anlegen des Symbols fest, ob sie durchsichtig ist (black-translucent), die Seite kann das später nicht ändern.
