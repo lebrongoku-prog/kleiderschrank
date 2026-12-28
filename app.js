@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=7';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=7';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=7';
-import * as drive from './drive.js?v=7';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=8';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=8';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=8';
+import * as drive from './drive.js?v=8';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -217,7 +217,8 @@ function hintergrund(p) {
   p = Math.max(0, Math.min(TABS.length - 1, p)); const i = Math.floor(p), j = Math.ceil(p), t = p - i, a = $('#ha'), b = $('#hb'), va = TABS[i][0], vb = TABS[j][0];
   if (a.dataset.tab !== va) a.dataset.tab = va; if (b.dataset.tab !== vb) b.dataset.tab = vb; b.style.opacity = t;
   const f = `rgb(${FARBEN[va].map((x, k) => Math.round(x + (FARBEN[vb][k] - x) * t)).join(',')})`;
-  if (document.documentElement.style.backgroundColor !== f) { document.documentElement.style.backgroundColor = f; $('meta[name=theme-color]').content = f; }
+  if (app.classList.contains('festbalken')) { document.documentElement.style.backgroundColor = ''; $('meta[name=theme-color]').content = '#0c4a6e'; }
+  else if (document.documentElement.style.backgroundColor !== f) { document.documentElement.style.backgroundColor = f; $('meta[name=theme-color]').content = f; }
 }
 function tabSetzen(v) { tab = v; app.dataset.tab = v; for (const b of ui.querySelectorAll('.leiste button')) b.setAttribute('aria-pressed', b.dataset.v === v); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
 function gewischt() {
@@ -242,7 +243,7 @@ function fahre(v) {
 function tabsBauen() {
   ui.innerHTML = `<div id="tabs">${TABS.map(([v]) => `<section class="tabseite" data-tab="${v}"><div class="innen"></div></section>`).join('')}</div><div id="unten"></div>`; tabs = $('#tabs');
   tabs.firstElementChild.prepend($('#gl')); let dran = false;
-  tabs.addEventListener('scroll', () => { if (Math.abs(tabs.scrollLeft - NR(tab) * tabs.clientWidth) > 1 && !fahrt) wischt = true; ruhe(); if (dran) return; dran = true; requestAnimationFrame(() => { dran = false; gewischt(); }); }, { passive: true });
+  tabs.addEventListener('scroll', () => { if (!tabs) return; if (Math.abs(tabs.scrollLeft - NR(tab) * tabs.clientWidth) > 1 && !fahrt) wischt = true; ruhe(); if (dran) return; dran = true; requestAnimationFrame(() => { dran = false; gewischt(); }); }, { passive: true });
   tabs.addEventListener('touchstart', () => { finger = true; }, { passive: true }); for (const n of ['touchend', 'touchcancel']) tabs.addEventListener(n, (e) => { finger = e.touches.length > 0; }, { passive: true });
 }
 
@@ -403,13 +404,17 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
-// Mit durchsichtiger Statusleiste meldet iOS die Höhe manchmal zu klein, dann bliebe unten ein leerer Streifen
+// iOS 27 setzt neu angelegte Web-Apps unter einen festen Balken (WebKit-Fehler 301994, 313800), trotz black-translucent. Seine Farbe
+// nimmt es beim Start aus der Seite (#0c4a6e) und ändert sie nicht mehr. Dann beginnt jeder Tab oben in dieser Farbe (.festbalken).
+// Bei durchsichtiger Leiste kann unten ein Streifen fehlen: nur den Hintergrund verlängern, nie #app, sonst rutscht die Tableiste hinaus.
 function hoehe() {
-  const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, voll = Math.max(screen.width, screen.height), fehlt = navigator.standalone && oben > 20 && innerHeight > innerWidth ? innerHeight - voll : 0;
-  for (const e of [app, $('#ha'), $('#hb')]) e.style.bottom = fehlt < -1 && fehlt > -120 ? fehlt + 'px' : '';
+  const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, hoch = innerHeight > innerWidth, fest = !!navigator.standalone && hoch && oben < 1;
+  const fehlt = navigator.standalone && oben > 20 && hoch ? innerHeight - Math.max(screen.width, screen.height) : 0;
+  for (const e of [$('#ha'), $('#hb')]) e.style.bottom = fehlt < -1 && fehlt > -120 ? fehlt + 'px' : '';
+  if (app.classList.contains('festbalken') !== fest) { document.documentElement.classList.toggle('festbalken', fest); app.classList.toggle('festbalken', fest); hintergrund(NR(tab)); }
 }
 hoehe(); addEventListener('resize', hoehe);
-new ResizeObserver(() => zeichnen()).observe(app);
+new ResizeObserver(() => { hoehe(); zeichnen(); }).observe(app);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !bereit) return; standZeigen(); if (drive.verbunden() && Date.now() - letzterSync > 60000) allesHolen(); });
 
 // ── Start ──

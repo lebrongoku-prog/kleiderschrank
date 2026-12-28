@@ -117,3 +117,7 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 @media(orientation:landscape){.breit .kopf,.breit .mitte{padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}.breit .balken{margin-left:max(28px,env(safe-area-inset-left))}}
 .leeren{width:max-content}.leeren svg{flex:none}
 .ezeile label b{display:block;font-size:17px;font-weight:600;line-height:28px}.vknopf{display:flex;align-items:center;gap:8px;border-radius:14px;padding:0 14px}.vknopf svg{width:20px;height:20px}.vknopf.dreht{opacity:.75}.vknopf.dreht svg{animation:vdreht .9s linear infinite}@keyframes vdreht{to{transform:rotate(360deg)}}
+/* Fester iOS-Balken: oben dieselbe Farbe wie der Balken, dann weich in den Verlauf des Tabs. Mehrere Stufen, damit keine Kante entsteht. */
+.festbalken .hinter,#app.festbalken #einst{background:linear-gradient(#0c4a6e,rgba(12,74,110,.93) 26px,rgba(12,74,110,.74) 70px,rgba(12,74,110,.45) 125px,rgba(12,74,110,.18) 185px,rgba(12,74,110,0) 250px),linear-gradient(135deg,var(--v1),var(--v2))}
+.festbalken .kopf{padding-top:10px}
+#app.festbalken #einst::before{display:none}#app.festbalken .escroll{padding-top:10px}.festbalken .escroll h2,.festbalken .escroll h3,.festbalken .escroll header+p{color:#fff}.festbalken .escroll .eknopf{background:rgba(255,255,255,.18);color:#fff}
