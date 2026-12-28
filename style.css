@@ -35,7 +35,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 /* Reiter aus dem GTA-Entwurf */
 .balken{flex:none;margin:0 14px;padding:4px;gap:2px;border-radius:16px}
 .balken button{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:500;line-height:1}
-.balken button[aria-pressed=true]{font-weight:600;background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.18)}
+.balken{position:relative}.balken button{position:relative}.balken .feld{position:absolute;top:4px;bottom:4px;border-radius:12px;background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.18)}#app:not(.breit) .feld{top:3px;bottom:3px}.breit .feld{border-radius:14px}
 .mitte{flex:1;min-height:0;display:flex;padding:10px 14px}
 /* Handy: alle sechs Kategorien passen nebeneinander, nichts ist abgeschnitten */
 #app:not(.breit) .balken{padding:3px;gap:0;justify-content:space-between}#app:not(.breit) .balken button{flex:1 0 auto;padding:0 clamp(4px,1.45vw,16px);font-size:clamp(12.5px,3.7vw,17px);text-align:center}
@@ -58,7 +58,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .karte .wahl{display:block;width:100%;padding:16px 14px;border-radius:22px}.karte .bild{width:100%;height:206px;object-fit:contain}.karte b{display:block;padding-top:8px;font-size:18px;line-height:1.2;overflow-wrap:anywhere}.karte .wahl span{font-size:13px}
 .karte .mehr{position:absolute;right:4px;top:4px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
 .inhalt h3{padding:14px 4px 8px;font-size:13px}.inhalt h3:first-child{padding-top:4px}.gruppe{padding:12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px}
-.teil img{width:100%;height:92px;padding:9px;object-fit:contain;border-radius:14px;background:rgba(255,255,255,.62)}.teil b{display:block;padding-top:6px;font-size:15px;line-height:1.2}.teil span{font-size:13px}.teil[aria-pressed=true] img{background:#fff;box-shadow:0 0 0 2.5px var(--akz)}
+.teil{position:relative}.teil img{width:100%;height:100px;padding:2px 4px 6px;object-fit:contain;filter:drop-shadow(0 7px 7px rgba(3,16,36,.3))}.teil b{display:block;padding-top:6px;font-size:15px;line-height:1.2}.teil span{font-size:13px}.teil[aria-pressed=true]::before{content:"✓";position:absolute;z-index:1;right:2px;top:0;width:22px;height:22px;border-radius:50%;background:var(--akz);color:#fff;font-size:13px;font-weight:700;line-height:22px;text-align:center}
 /* Verbindung zu Google: Punkt grün = gespeichert, orange = nicht verbunden */
 .satz{padding:18px 4px;font-size:18px}.wolke{position:relative}.wolke i{position:absolute;right:8px;bottom:9px;width:11px;height:11px;border-radius:50%;background:#4ade80}.wolke.aus i{background:#fb923c}.wolke.laeuft i{background:#fff;animation:puls 1s ease-in-out infinite alternate}@keyframes puls{from{opacity:1;transform:scale(1)}to{opacity:.35;transform:scale(.7)}}
 .gruppe .breitknopf{grid-column:1/-1;justify-self:start}
@@ -78,7 +78,7 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .breit .mitte{padding:16px 28px 26px;gap:16px}.breit .liste{flex:0 0 clamp(230px,27%,350px);padding:8px}.breit .liste button{min-height:66px;padding:6px 14px 6px 16px;font-size:18px}.breit .liste img{width:44px;height:56px}.breit .liste p{padding:10px 16px}
 .trag{flex:0 0 clamp(240px,25%,320px);align-self:flex-start;max-height:100%;padding:18px;display:flex;flex-direction:column;gap:10px}.trag h2{font-size:21px;line-height:1.2}.trag>p{margin-top:-6px}
 .trag .zeile{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:16px;background:rgba(255,255,255,.55)}.trag .zeile img{flex:none;width:54px;height:54px;object-fit:contain}.trag .zeile b{display:block;line-height:1.2}.trag .zeile span{font-size:13px}.trag .knoepfe{padding-top:4px}
-.breit .buehne{flex:1}.breit .weit{flex:0 0 58%;display:flex;flex-direction:column}.breit .weit .inhalt{padding:3px}.breit .gitter{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}.breit .gruppe{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));padding:16px}.breit .teil img{height:116px}
+.breit .buehne{flex:1}.breit .weit{flex:0 0 58%;display:flex;flex-direction:column}.breit .weit .inhalt{padding:3px}.breit .gitter{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}.breit .gruppe{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));padding:16px}.breit .teil img{height:126px}
 
 /* Angetipptes Element leuchtet kurz in der Tab-Farbe auf (auf farbigen Knöpfen hell) */
 .tipp:not(.mehr,.rund){position:relative}.karte .mehr.tipp{position:absolute}.kopf .rund.tipp{position:relative}

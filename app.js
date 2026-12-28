@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=11';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=11';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=11';
-import * as drive from './drive.js?v=11';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=12';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=12';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=12';
+import * as drive from './drive.js?v=12';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -169,7 +169,7 @@ const filterKnopf = (b) => { const n = anzahl(b); return B('filter', b, I.filter
 const nichts = (b) => `<p class="satz">Nichts passt zu diesem Filter.</p>${B('fleer', b, 'Filter zurücksetzen', 'neben')}`;
 const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), leeren = () => Object.keys(sauber(an)).length ? B('leeren', '', I.zurueck + 'Zurücksetzen', 'leeren glas') : '';
 // Horizontaler Reiter mit Liste
-const balken = () => `<div class="balken reihe glas">${[{ id: 'Outfits', name: 'Outfits' }, ...kats()].map((k) => B('kat', k.id, esc(k.name), '', P(kat === k.id))).join('')}</div>`;
+const balken = () => `<div class="balken reihe glas"><i class="feld"></i>${[{ id: 'Outfits', name: 'Outfits' }, ...kats()].map((k) => B('kat', k.id, esc(k.name), '', P(kat === k.id))).join('')}</div>`;
 function auswahl() {
   if (kat !== 'Outfits' && !kats().some((k) => k.id === kat)) kat = 'Outfits';
   const o = kat === 'Outfits', l = o ? outfits() : teile().filter((t) => t.kat === kat), sl = platz(kat), at = l.findIndex((x) => o ? gleich(x.an, an) : an[sl] === x.id), v = vorschlaege().length;
@@ -257,12 +257,23 @@ function fuelle(el, html) {
   el.innerHTML = html; el.altesHtml = html;
   for (const e of el.querySelectorAll('.reihe,.scroll')) { const m = merk.find((x) => x[0] === e.className); if (m) { e.scrollLeft = m[1]; e.scrollTop = m[2]; } }
   // Der gewählte Eintrag bleibt in seitlich scrollbaren Reihen sichtbar
-  for (const e of el.querySelectorAll('.reihe')) { const g = e.querySelector('[aria-pressed=true]'); if (!g) continue; const q = g.getBoundingClientRect(), p = e.getBoundingClientRect(); if (q.right > p.right - 4) e.scrollLeft += q.right - p.right + 24; else if (q.left < p.left) e.scrollLeft -= p.left - q.left + 24; }
+  for (const e of el.querySelectorAll('.reihe')) { const g = e.querySelector('[aria-pressed=true]'); if (!g) continue; const q = g.getBoundingClientRect(), p = e.getBoundingClientRect(); const d = q.right > p.right - 4 ? q.right - p.right + 24 : q.left < p.left ? q.left - p.left - 24 : 0; if (d) e.scrollBy({ left: d, behavior: e.matches('.balken') ? 'smooth' : 'auto' }); }
+}
+// Das weisse Feld der Kategorienleiste gleitet zur gewählten Kategorie. Die Leiste wird dabei neu gezeichnet, darum startet
+// das neue Feld dort, wo das alte gerade stand, auch mitten in einer Bewegung.
+let feldKat = '', feldBis = 0;
+const feldStand = () => { const f = $('.feld', ui), b = f?.parentElement; if (!f) return null; const q = f.getBoundingClientRect(); return { f, l: q.left - b.getBoundingClientRect().left - b.clientLeft + b.scrollLeft, w: q.width }; };
+function feldSetzen(vor) {
+  const f = $('.feld', ui), g = f?.parentElement.querySelector('[aria-pressed=true]'); if (!g) return;
+  const l = g.offsetLeft, w = g.offsetWidth, neu = feldKat !== kat, jetzt = performance.now(); f.style.left = l + 'px'; f.style.width = w + 'px'; feldKat = kat;
+  if (!vor?.w || !(neu || (vor.f !== f && jetzt < feldBis)) || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  if (neu) feldBis = jetzt + 300; for (const a of f.getAnimations()) a.cancel();
+  f.animate([{ left: vor.l + 'px', width: vor.w + 'px' }, { left: l + 'px', width: w + 'px' }], { duration: Math.max(60, feldBis - jetzt), easing: neu ? 'cubic-bezier(.4,0,.2,1)' : 'ease-out' });
 }
 function zeichnen() {
   if (wischt) { nachholen = true; return; } nachholen = false; // nie unter dem wischenden Finger neu zeichnen
   const fok = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
-  breit = app.clientWidth >= 820; app.classList.toggle('breit', breit); app.dataset.tab = tab;
+  const feldVor = feldStand(); breit = app.clientWidth >= 820; app.classList.toggle('breit', breit); app.dataset.tab = tab;
   if (!bereit) return;
   const ganz = seite();
   if (ganz !== null) { if (tabs) { app.prepend($('#gl')); tabs = null; ui.innerHTML = ''; ui.altesHtml = null; } fuelle(ui, ganz); hintergrund(NR(tab)); }
@@ -272,7 +283,7 @@ function zeichnen() {
     if (!fahrt) { const z = NR(tab) * tabs.clientWidth; if (Math.abs(tabs.scrollLeft - z) > 1) tabs.scrollLeft = z; hintergrund(NR(tab)); }
   }
   if (fok && !document.activeElement?.dataset?.a) [...ui.querySelectorAll('button')].find((b) => b.dataset.a === fok[0] && b.dataset.v === fok[1] && !b.closest('[inert]'))?.focus({ preventScroll: true });
-  lage(); standZeigen(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
+  feldSetzen(feldVor); lage(); standZeigen(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
 }
 function lage() {
   const b = $('.buehne', ui); A.zeigen(!!b); if (!b) return;
@@ -399,7 +410,7 @@ const TUN = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
-function aufleuchten(a, v) { const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
+function aufleuchten(a, v) { if (a === 'kat') return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
 document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const k = e.target.dataset.neu, feld = $(k ? '#neu-' + k : '#neuertag'), name = feld.value.trim(); if (!name) return feld.focus();
