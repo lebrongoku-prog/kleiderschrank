@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=13';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=13';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=13';
-import * as drive from './drive.js?v=13';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=14';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=14';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=14';
+import * as drive from './drive.js?v=14';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -21,7 +21,7 @@ const ZONEN = ['kopf', 'oben', 'unten', 'schuhe'], STELLEN = [['oben', 'Oberkör
 const KATS0 = [['T-Shirts', 'oben'], ['Pullover', 'oben'], ['Hosen', 'unten'], ['Schuhe', 'schuhe'], ['Caps', 'kopf']], PLATZ0 = Object.fromEntries(KATS0);
 const EINZAHL = { 'T-Shirts': 'T-Shirt', Pullover: 'Pullover', Hosen: 'Hose', Schuhe: 'Schuhe', Caps: 'Cap' }, ANLAESSE = ['Alltag', 'Arbeit', 'Elegant', 'Ausgang', 'Sport'];
 // Farben für Anlässe. Mit 1 am Schluss ist die Schrift darauf dunkel, sonst weiss (Kontrast überall mindestens 4,5)
-const FARBTOENE = { rot: ['Rot', '#dc2626'], orange: ['Orange', '#f97316', 1], gelb: ['Gelb', '#facc15', 1], hellgruen: ['Hellgrün', '#86efac', 1], gruen: ['Grün', '#15803d'], oliv: ['Oliv', '#4d7c0f'], tuerkis: ['Türkis', '#2dd4bf', 1], petrol: ['Petrol', '#0e7490'], hellblau: ['Hellblau', '#7dd3fc', 1], blau: ['Blau', '#2563eb'], dunkelblau: ['Dunkelblau', '#1e3a8a'], violett: ['Violett', '#7c3aed'], flieder: ['Flieder', '#c4b5fd', 1], pink: ['Pink', '#be185d'], rosa: ['Rosa', '#f9a8d4', 1], beige: ['Beige', '#e0c9a6', 1], braun: ['Braun', '#854d0e'], hellgrau: ['Hellgrau', '#cbd5e1', 1], grau: ['Grau', '#475569'], schwarz: ['Schwarz', '#0f172a'] };
+const FARBTOENE = { rot: ['Rot', '#dc2626'], orange: ['Orange', '#f97316', 1], gelb: ['Gelb', '#facc15', 1], hellgruen: ['Hellgrün', '#86efac', 1], gruen: ['Grün', '#15803d'], tuerkis: ['Türkis', '#2dd4bf', 1], petrol: ['Petrol', '#0e7490'], hellblau: ['Hellblau', '#7dd3fc', 1], blau: ['Blau', '#2563eb'], dunkelblau: ['Dunkelblau', '#1e3a8a'], violett: ['Violett', '#7c3aed'], flieder: ['Flieder', '#c4b5fd', 1], pink: ['Pink', '#be185d'], rosa: ['Rosa', '#f9a8d4', 1], beige: ['Beige', '#e0c9a6', 1], braun: ['Braun', '#854d0e'], hellgrau: ['Hellgrau', '#cbd5e1', 1], grau: ['Grau', '#475569'], schwarz: ['Schwarz', '#0f172a'] };
 const LEER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const LICHT = { licht: [1.5, 1.9, 2.4, 1], hautton: '#cdc4b8', schatten: .9 };
 
@@ -36,7 +36,7 @@ function pruefen(d) {
   for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), neu: zahl(x.neu), t: zahl(x.t) };
   for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: Object.fromEntries(ZONEN.filter((z) => typeof x.an?.[z] === 'string').map((z) => [z, x.an[z]])), neu: zahl(x.neu), t: zahl(x.t) };
   // Gelöschte Kategorien behalten Name und Stelle, falls ein anderes Gerät ihnen noch ein Teil zuordnet
-  for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(k === 'anl' && Object.hasOwn(FARBTOENE, x.farbe) && { farbe: x.farbe }), ...(x.weg && { weg: true }) };
+  for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(k === 'anl' && (Object.hasOwn(FARBTOENE, x.farbe) || x.farbe === 'oliv') && { farbe: x.farbe === 'oliv' ? 'gruen' : x.farbe }), ...(x.weg && { weg: true }) };
   KATS0.forEach(([id, platz], ord) => { aus.kats[id] ||= { name: id, platz, ord, t: 0 }; }); ANLAESSE.forEach((id, ord) => { aus.anl[id] ||= { name: id, ord, t: 0 }; });
   const lebt = [...Object.values(aus.teile), ...Object.values(aus.outfits)].filter((x) => !x.weg);
   for (const id of [...texte(d?.anlaesse), ...lebt.flatMap((x) => x.tags)]) aus.anl[id] ||= { name: id, ord: 50, t: 0 };
@@ -322,15 +322,16 @@ function zeigeBlatt() {
 // ── App-Version wie in FitTrack ──
 // Die laufende Version steht als ?v= an app.js, die neueste in der index.html auf GitHub. Beim Aktualisieren werden zuerst
 // alle neuen Dateien am Zwischenspeicher vorbei geholt, dann startet die App neu. Ohne Netz bleibt alles, wie es ist.
-const VERSION = Number(new URL(import.meta.url).searchParams.get('v')) || 0; let versionStand = '', laedt = false;
+const VERSION = Number(new URL(import.meta.url).searchParams.get('v')) || 0; let versionStand = 'Auf GitHub: wird geprüft …', laedt = false;
 const versionZeigen = (text, l = false) => { versionStand = text; laedt = l; const s = $('#vstand'), b = $('.vknopf'); if (s) s.textContent = text; if (b) { b.disabled = l; b.classList.toggle('dreht', l); } };
 const holeNeu = async (u, cache) => { const r = await fetch(u, { cache, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('Status ' + r.status); return r.text(); };
 const neuesteVersion = async () => { const n = Number(/app\.js\?v=(\d+)/.exec(await holeNeu('./index.html?neu=' + Date.now(), 'no-store'))?.[1]); if (!n) throw new Error('Keine Version gefunden'); return n; };
-async function versionPruefen() { if (laedt) return; try { const n = await neuesteVersion(); if (!laedt) versionZeigen(n > VERSION ? `Version ${n} ist verfügbar` : ''); } catch { /* ohne Netz keine Meldung */ } }
+const aufGithub = (n) => `Auf GitHub: Version ${n}`;
+async function versionPruefen() { if (laedt) return; try { const n = await neuesteVersion(); if (!laedt) versionZeigen(aufGithub(n)); } catch { if (!laedt) versionZeigen('Auf GitHub: nicht erreichbar'); } }
 async function aktualisieren() {
   if (laedt) return; versionZeigen('Neuester Stand wird geladen …', true);
   try {
-    const n = await neuesteVersion(); if (n <= VERSION) { versionZeigen(''); return melde('Du hast schon die neueste Version'); }
+    const n = await neuesteVersion(); if (n <= VERSION) { versionZeigen(aufGithub(n)); return melde('Du hast schon die neueste Version'); }
     await Promise.all(['app.js', 'avatar.js', 'foto.js', 'speicher.js', 'drive.js', 'style.css'].map((d) => holeNeu(`./${d}?v=${n}`, 'reload')));
     await Promise.all(['./', './index.html', './manifest.json'].map((d) => holeNeu(d, 'reload')));
     try { sessionStorage.setItem('ks_update', n); } catch { /* dann ohne Rückmeldung */ }
@@ -340,7 +341,7 @@ async function aktualisieren() {
 // Nach dem Neustart zurück in die Einstellungen und das Ergebnis zeigen
 function updateErgebnis() {
   let n = 0; try { n = Number(sessionStorage.getItem('ks_update')); sessionStorage.removeItem('ks_update'); } catch { /* egal */ } if (!n) return;
-  const da = VERSION >= n; versionStand = da ? '' : `Version ${n} ist verfügbar`; TUN.tab('schrank'); einstOffen = true; zeichnen(); einstZeigen(); $('.escroll').scrollTop = 0;
+  const da = VERSION >= n; versionStand = aufGithub(n); TUN.tab('schrank'); einstOffen = true; zeichnen(); einstZeigen(); $('.escroll').scrollTop = 0;
   melde(da ? `Aktualisiert auf Version ${VERSION}` : 'Die neue Version ist noch nicht angekommen. Versuche es in ein paar Minuten nochmals.');
 }
 
@@ -352,7 +353,7 @@ function einstZeigen() {
   const zeile = (k, x, i, unter) => `<div class="ezeile">${k === 'anl' ? B('efarbe', x.id, '<i></i>', 'farbknopf' + farbKl(x), `aria-label="Farbe für ${esc(x.name)}" aria-expanded="${farbeOffen === x.id}"${farbStil(x)}`) : ''}<label><input class="${farbKl(x)}"${farbStil(x)} data-k="${k}" data-id="${esc(x.id)}" value="${esc(x.name)}" maxlength="40" aria-label="Name" autocomplete="off" enterkeyhint="done"><small>${esc(unter)}</small></label>${sicher === k + ':' + x.id ? B('eweg', k + ':' + x.id, 'Löschen', 'rot') : `${i ? B('ehoch', k + ':' + x.id, I.hoch, 'eknopf', `aria-label="${esc(x.name)} nach oben"`) : ''}${B('eweg', k + ':' + x.id, I.korb, 'eknopf', `aria-label="${esc(x.name)} löschen"`)}`}</div>${k === 'anl' && farbeOffen === x.id ? palette(x) : ''}`;
   const neu = (k, wort) => `<form class="ezeile" data-neu="${k}"><input id="neu-${k}" placeholder="${wort}" aria-label="${wort}" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="haupt">Hinzufügen</button></form>`;
   fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header>
-    <div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small></label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div>
+    <div class="ekarte"><div class="ezeile"><label><b>Aktuell: Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small></label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div>
     <h3>Anlässe</h3><div class="ekarte">${liste('anl').map((x, i) => zeile('anl', x, i, [zahl(T0.filter((t) => t.tags.includes(x.id)).length, 'Teil', 'Teile'), zahl(O0.filter((o) => o.tags.includes(x.id)).length, 'Outfit', 'Outfits')].filter(Boolean).join(', ') || 'Noch nicht verwendet')).join('')}${neu('anl', 'Neuer Anlass')}</div>
     <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div></div>`);
 }
