@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=10';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=10';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=10';
-import * as drive from './drive.js?v=10';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=11';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=11';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=11';
+import * as drive from './drive.js?v=11';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -11,7 +11,7 @@ const I = {
   zurueck: svg('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-1" transform="translate(0 -2)"/>'),
   wolke: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.460h.350a3.750 3.750 0 0 1 0 7.500z"/>'), minus: svg('<path d="M5 12h14"/>'),
   neu: svg('<path d="M21 4v6h-6M3 20v-6h6"/><path d="M4.500 9A8 8 0 0 1 18 6.300L21 10M3 14l3 3.700A8 8 0 0 0 19.500 15"/>'), filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), links: svg('<path d="m15 5-7 7 7 7"/>'), hoch: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), korb: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
-  rad: svg('<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.500 2.500 1.600.700 2.100-1.400 2.400 2.400-1.400 2.100.700 1.600 2.500.500v3.400l-2.500.500-.700 1.600 1.400 2.100-2.400 2.400-2.100-1.400-1.600.700-.500 2.500h-3.400l-.500-2.500-1.600-.700-2.100 1.400-2.400-2.400 1.400-2.100-.700-1.600-2.500-.500v-3.400l2.500-.500.700-1.600-1.400-2.100 2.400-2.400 2.100 1.400 1.600-.700z" transform="translate(1.200 1.140) scale(.9)"/>'),
+  rad: svg('<g stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g>', 22), // Zahnrad aus FitTrack
   mehr: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'), l: svg('<path d="m15 5-7 7 7 7"/>'), r: svg('<path d="m9 5 7 7-7 7"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), zu: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
   anziehen: svg('<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 2-2.200 3-4 3S9 6 8 4z"/>'), outfits: svg('<path d="M9.700 6.300a2.300 2.300 0 1 1 3.500 2c-.800.500-1.200.900-1.200 1.700v.600l8.500 5.700c1.200.800.700 2.700-.800 2.700H4.300c-1.500 0-2-1.900-.800-2.700L12 10.600"/>'), schrank: svg('<rect x="4" y="3" width="16" height="17" rx="2"/><path d="M12 3v17M9.500 11v2M14.500 11v2M7 20v2M17 20v2"/>'),
 };
@@ -20,6 +20,8 @@ const TABS = [['anziehen', 'Anziehen'], ['outfits', 'Outfits'], ['schrank', 'Sch
 const ZONEN = ['kopf', 'oben', 'unten', 'schuhe'], STELLEN = [['oben', 'Oberkörper'], ['unten', 'Beine'], ['schuhe', 'Füsse'], ['kopf', 'Kopf']], STELLE = Object.fromEntries(STELLEN);
 const KATS0 = [['T-Shirts', 'oben'], ['Pullover', 'oben'], ['Hosen', 'unten'], ['Schuhe', 'schuhe'], ['Caps', 'kopf']], PLATZ0 = Object.fromEntries(KATS0);
 const EINZAHL = { 'T-Shirts': 'T-Shirt', Pullover: 'Pullover', Hosen: 'Hose', Schuhe: 'Schuhe', Caps: 'Cap' }, ANLAESSE = ['Alltag', 'Arbeit', 'Elegant', 'Ausgang', 'Sport'];
+// Farben für Anlässe, alle dunkel genug für weisse Schrift
+const FARBTOENE = { blau: ['Blau', '#2563eb'], tuerkis: ['Türkis', '#0e7490'], gruen: ['Grün', '#15803d'], oliv: ['Oliv', '#4d7c0f'], orange: ['Orange', '#c2410c'], rot: ['Rot', '#b91c1c'], pink: ['Pink', '#be185d'], violett: ['Violett', '#7c3aed'], braun: ['Braun', '#854d0e'], grau: ['Grau', '#475569'] };
 const LEER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const LICHT = { licht: [1.5, 1.9, 2.4, 1], hautton: '#cdc4b8', schatten: .9 };
 
@@ -34,7 +36,7 @@ function pruefen(d) {
   for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), neu: zahl(x.neu), t: zahl(x.t) };
   for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: Object.fromEntries(ZONEN.filter((z) => typeof x.an?.[z] === 'string').map((z) => [z, x.an[z]])), neu: zahl(x.neu), t: zahl(x.t) };
   // Gelöschte Kategorien behalten Name und Stelle, falls ein anderes Gerät ihnen noch ein Teil zuordnet
-  for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(x.weg && { weg: true }) };
+  for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(k === 'anl' && Object.hasOwn(FARBTOENE, x.farbe) && { farbe: x.farbe }), ...(x.weg && { weg: true }) };
   KATS0.forEach(([id, platz], ord) => { aus.kats[id] ||= { name: id, platz, ord, t: 0 }; }); ANLAESSE.forEach((id, ord) => { aus.anl[id] ||= { name: id, ord, t: 0 }; });
   const lebt = [...Object.values(aus.teile), ...Object.values(aus.outfits)].filter((x) => !x.weg);
   for (const id of [...texte(d?.anlaesse), ...lebt.flatMap((x) => x.tags)]) aus.anl[id] ||= { name: id, ord: 50, t: 0 };
@@ -63,7 +65,8 @@ const gleich = (x, y) => { const a = sauber(x), b = sauber(y); return Object.key
 // Kategorien und Anlässe in der gewählten Reihenfolge. Eine gelöschte Kategorie bleibt sichtbar, solange noch ein Teil darin liegt.
 const nachOrd = (a, b) => a.ord - b.ord || a.t - b.t || (a.name < b.name ? -1 : 1), liste = (k, auch) => Object.entries(daten[k]).filter(([id, x]) => !x.weg || auch?.has(id)).map(([id, x]) => ({ ...x, id })).sort(nachOrd);
 const anlaesse = () => liste('anl'), kats = () => liste('kats', new Set(eintraege('teile').map((t) => t.kat)));
-const platz = (k) => daten.kats[k]?.platz || 'oben', katName = (k) => daten.kats[k]?.name || k, tagNamen = (x) => anlaesse().filter((a) => x.tags.includes(a.id)).map((a) => a.name);
+const platz = (k) => daten.kats[k]?.platz || 'oben', katName = (k) => daten.kats[k]?.name || k, tagsVon = (x) => anlaesse().filter((a) => x.tags.includes(a.id));
+const farbStil = (a) => a.farbe ? ` style="--f:${FARBTOENE[a.farbe][1]}"` : '', farbKl = (a) => a.farbe ? ' farbig' : '';
 const katFuer = (k) => { const l = kats(); return (l.find((x) => x.id === k) || l.find((x) => x.platz === PLATZ0[k]) || l[0]).id; }, einzahl = (k) => EINZAHL[katName(k)] || katName(k);
 // Fotos, die noch zu keinem Teil gehören, als Vorschläge aus Vorder- und Rückseite
 const freieFotos = () => { const weg = new Set(eintraege('teile').flatMap((t) => [t.vorne, t.hinten])); return [...fotos.values()].filter((f) => f.form && !weg.has(f.id)); };
@@ -155,7 +158,7 @@ async function aufraeumen() { try { const da = new Set([...outfits().map((o) => 
 let tab = 'anziehen', kat = 'Outfits', filter = { outfits: { anl: [], kats: [] }, schrank: { anl: [], kats: [] } }, breit = false, form = null, bereit = false;
 // Filter: innerhalb von Kategorien und Anlässen genügt ein Treffer, beides zusammen muss passen
 const gewaehlt = (b) => ({ kats: kats().filter((k) => filter[b].kats.includes(k.id)), anl: anlaesse().filter((a) => filter[b].anl.includes(a.id)) }), anzahl = (b) => { const g = gewaehlt(b); return g.kats.length + g.anl.length; };
-const ok = (x, b) => { const g = gewaehlt(b); return (!g.kats.length || g.kats.some((k) => k.id === x.kat)) && (!g.anl.length || g.anl.some((a) => x.tags.includes(a.id))); }, tg = (x) => esc(tagNamen(x).join(', ') || 'Ohne Anlass'), B = (a, v, inn, kl = '', w = '') => `<button type="button" class="${kl}" data-a="${a}" data-v="${esc(v)}" ${w}>${inn}</button>`, P = (x) => `aria-pressed="${!!x}"`;
+const ok = (x, b) => { const g = gewaehlt(b); return (!g.kats.length || g.kats.some((k) => k.id === x.kat)) && (!g.anl.length || g.anl.some((a) => x.tags.includes(a.id))); }, tg = (x) => { const l = tagsVon(x); return l.length ? `<span class="anlaesse">${l.map((a) => `<i class="anlass${farbKl(a)}"${farbStil(a)}>${esc(a.name)}</i>`).join('')}</span>` : 'Ohne Anlass'; }, B = (a, v, inn, kl = '', w = '') => `<button type="button" class="${kl}" data-a="${a}" data-v="${esc(v)}" ${w}>${inn}</button>`, P = (x) => `aria-pressed="${!!x}"`;
 // Hinweis oben, auf Wunsch mit «Rückgängig»
 let uhr, rueck = null; const melde = (t, f = null) => { const h = $('#hinweis'); rueck = f; h.textContent = t; if (f) h.insertAdjacentHTML('beforeend', B('zurueck', '', 'Rückgängig')); h.classList.toggle('klickbar', !!f); h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), f ? 6000 : Math.max(1500, t.length * 65)); };
 const stand = () => fortschritt ? ['laeuft', fortschritt] : !drive.verbunden() ? ['aus', offen ? 'Nicht verbunden, Änderungen nur auf diesem Gerät. Mit Google verbinden' : 'Nicht verbunden. Mit Google verbinden'] : offen ? ['laeuft', 'Wird gespeichert'] : ['an', 'Alles gespeichert. Neu abgleichen'];
@@ -283,7 +286,7 @@ function lage() {
 }
 
 // ── Blätter ──
-const chips = (l, ist, akt) => `<div class="chips">${l.map((x) => B(akt, x.id, esc(x.name), 'chip', P(ist(x.id)))).join('')}</div>`, eigener = '<form id="eigener"><input id="neuertag" aria-label="Eigener Anlass" placeholder="Eigener Anlass" maxlength="40" autocomplete="off"><button class="neben">Hinzufügen</button></form>';
+const chips = (l, ist, akt) => `<div class="chips">${l.map((x) => B(akt, x.id, esc(x.name), 'chip' + farbKl(x), P(ist(x.id)) + farbStil(x))).join('')}</div>`, eigener = '<form id="eigener"><input id="neuertag" aria-label="Eigener Anlass" placeholder="Eigener Anlass" maxlength="40" autocomplete="off"><button class="neben">Hinzufügen</button></form>';
 const stufen = (n, i, wert) => `<div class="stufe"><span>${n}</span>${B('sitz', i + ':-1', I.minus, 'rund', `aria-label="${n} verringern"`)}<b>${wert}</b>${B('sitz', i + ':1', I.plus, 'rund', `aria-label="${n} erhöhen"`)}</div>`;
 function zeigeBlatt() {
   blatt.classList.toggle('an', !!form); if (!form) { blatt.innerHTML = ''; return; }
@@ -330,13 +333,14 @@ function updateErgebnis() {
   melde(da ? `Aktualisiert auf Version ${VERSION}` : 'Die neue Version ist noch nicht angekommen. Versuche es in ein paar Minuten nochmals.');
 }
 
-const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben';
+const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben', farbeOffen = '';
 function einstZeigen() {
-  einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = ''; return; }
+  einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = farbeOffen = ''; return; }
   const T0 = eintraege('teile'), O0 = eintraege('outfits'), zahl = (n, e, m) => n ? `${n} ${n === 1 ? e : m}` : '';
-  const zeile = (k, x, i, unter) => `<div class="ezeile"><label><input data-k="${k}" data-id="${esc(x.id)}" value="${esc(x.name)}" maxlength="40" aria-label="Name" autocomplete="off" enterkeyhint="done"><small>${esc(unter)}</small></label>${sicher === k + ':' + x.id ? B('eweg', k + ':' + x.id, 'Löschen', 'rot') : `${i ? B('ehoch', k + ':' + x.id, I.hoch, 'eknopf', `aria-label="${esc(x.name)} nach oben"`) : ''}${B('eweg', k + ':' + x.id, I.korb, 'eknopf', `aria-label="${esc(x.name)} löschen"`)}`}</div>`;
+  const palette = (x) => `<div class="palette" role="group" aria-label="Farbe für ${esc(x.name)}">${[['', ['Keine Farbe', '']], ...Object.entries(FARBTOENE)].map(([n, [wort, f]]) => B('efwahl', n + ':' + x.id, '', 'ton' + (f ? '' : ' ohne'), `aria-label="${wort}" title="${wort}" ${P((x.farbe || '') === n)}${f ? ` style="--f:${f}"` : ''}`)).join('')}</div>`;
+  const zeile = (k, x, i, unter) => `<div class="ezeile">${k === 'anl' ? B('efarbe', x.id, '<i></i>', 'farbknopf' + farbKl(x), `aria-label="Farbe für ${esc(x.name)}" aria-expanded="${farbeOffen === x.id}"${farbStil(x)}`) : ''}<label><input class="${farbKl(x)}"${farbStil(x)} data-k="${k}" data-id="${esc(x.id)}" value="${esc(x.name)}" maxlength="40" aria-label="Name" autocomplete="off" enterkeyhint="done"><small>${esc(unter)}</small></label>${sicher === k + ':' + x.id ? B('eweg', k + ':' + x.id, 'Löschen', 'rot') : `${i ? B('ehoch', k + ':' + x.id, I.hoch, 'eknopf', `aria-label="${esc(x.name)} nach oben"`) : ''}${B('eweg', k + ':' + x.id, I.korb, 'eknopf', `aria-label="${esc(x.name)} löschen"`)}`}</div>${k === 'anl' && farbeOffen === x.id ? palette(x) : ''}`;
   const neu = (k, wort) => `<form class="ezeile" data-neu="${k}"><input id="neu-${k}" placeholder="${wort}" aria-label="${wort}" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="haupt">Hinzufügen</button></form>`;
-  fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header><p>Tippe auf einen Namen, um ihn zu ändern.</p>
+  fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header><p>Tippe auf einen Namen, um ihn zu ändern, oder auf den Kreis, um dem Anlass eine Farbe zu geben.</p>
     <h3>Anlässe</h3><div class="ekarte">${liste('anl').map((x, i) => zeile('anl', x, i, [zahl(T0.filter((t) => t.tags.includes(x.id)).length, 'Teil', 'Teile'), zahl(O0.filter((o) => o.tags.includes(x.id)).length, 'Outfit', 'Outfits')].filter(Boolean).join(', ') || 'Noch nicht verwendet')).join('')}${neu('anl', 'Neuer Anlass')}</div>
     <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div>
     <h3>App</h3><div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small>${leisteArt ? `<small>${leisteArt}</small>` : ''}</label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div></div>`);
@@ -361,6 +365,7 @@ const TUN = {
   tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; },
   filter(v) { form = { art: 'filter', tab: v }; }, fkats(v) { const f = filter[form.tab]; f.kats = umschalten(f.kats, v); }, fanl(v) { const f = filter[form.tab]; f.anl = umschalten(f.anl, v); }, fleer(v) { filter[v] = { anl: [], kats: [] }; },
   einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; versionPruefen(); }, aktualisieren() { aktualisieren(); }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
+  efarbe(v) { farbeOffen = farbeOffen === v ? '' : v; einstZeigen(); }, efwahl(v) { const [n, id] = trenne(v), { farbe: _, ...x } = daten.anl[id]; merke('anl', id, n ? { ...x, farbe: n } : x); farbeOffen = ''; einstZeigen(); },
   ehoch(v) { const [k, id] = trenne(v), l = k === 'kats' ? kats() : liste(k), i = l.findIndex((x) => x.id === id); if (i < 1) return; [l[i - 1], l[i]] = [l[i], l[i - 1]]; l.forEach(({ id: n }, ord) => { if (daten[k][n].ord !== ord) merke(k, n, { ...daten[k][n], ord }); }); sicher = ''; einstZeigen(); },
   eweg(v) {
     const [k, id] = trenne(v), x = daten[k][id], n = k === 'kats' ? eintraege('teile').filter((t) => t.kat === id).length : 0;

@@ -34,11 +34,11 @@ h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 .nur-vorlesen{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Reiter aus dem GTA-Entwurf */
 .balken{flex:none;margin:0 14px;padding:4px;gap:2px;border-radius:16px}
-.balken button{min-height:44px;padding:0 14px;border-radius:12px;font:700 19px/1 "Barlow Condensed","Arial Narrow",sans-serif;text-transform:uppercase;letter-spacing:.02em}
-.balken button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.18)}
+.balken button{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px;font-weight:500;line-height:1}
+.balken button[aria-pressed=true]{font-weight:600;background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.18)}
 .mitte{flex:1;min-height:0;display:flex;padding:10px 14px}
 /* Handy: alle sechs Kategorien passen nebeneinander, nichts ist abgeschnitten */
-#app:not(.breit) .balken{padding:3px;gap:0;justify-content:space-between}#app:not(.breit) .balken button{flex:1 0 auto;padding:0 clamp(4px,1.45vw,16px);font-size:clamp(14px,4.05vw,21px);letter-spacing:.01em;text-align:center}
+#app:not(.breit) .balken{padding:3px;gap:0;justify-content:space-between}#app:not(.breit) .balken button{flex:1 0 auto;padding:0 clamp(4px,1.45vw,16px);font-size:clamp(12.5px,3.7vw,17px);text-align:center}
 .liste{flex:0 0 46%;align-self:flex-start;max-height:100%;padding:5px}
 .liste button{width:100%;min-height:56px;padding:4px 6px 4px 11px;display:flex;align-items:center;justify-content:space-between;gap:6px;border-radius:16px;font-size:15px;font-weight:600;line-height:1.2}.liste button span{overflow-wrap:break-word;hyphens:auto}
 .liste button+button{margin-top:2px}.liste button[aria-pressed=true]{background:#fff;box-shadow:0 2px 8px rgba(3,16,36,.16)}
@@ -124,3 +124,10 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 .streifen .hinter{background:linear-gradient(0deg,#0b1118,rgba(11,17,24,.6) 26px,rgba(11,17,24,.25) 60px,rgba(11,17,24,0) 110px),linear-gradient(135deg,var(--v1),var(--v2))}#app.streifen{--su:12px}
 .festbalken .kopf{padding-top:10px}
 #app.festbalken #einst::before{display:none}#app.festbalken .escroll{padding-top:10px}.festbalken .escroll h2,.festbalken .escroll h3,.festbalken .escroll header+p{color:#fff}.festbalken .escroll .eknopf{background:rgba(255,255,255,.18);color:#fff}
+/* Anlässe als Pillen, auf Wunsch farbig (--f) */
+.anlaesse{display:flex!important;flex-wrap:wrap;gap:4px;padding-top:3px}.anlass{max-width:100%;padding:2px 9px;border-radius:11px;background:rgba(255,255,255,.6);color:var(--ink);font-size:12px;font-style:normal;font-weight:600;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.anlass.farbig{background:var(--f);color:#fff}
+.chip.farbig{display:inline-flex;align-items:center;gap:8px}.chip.farbig::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--f)}.chip.farbig[aria-pressed=true]{background:var(--f)}.chip.farbig[aria-pressed=true]::before{background:#fff}
+.farbknopf{flex:none;width:44px;height:44px;margin:0 -2px 0 -10px;display:grid;place-items:center}.farbknopf i{width:24px;height:24px;border-radius:50%;border:2px dashed #94a3b8}.farbknopf.farbig i{border:0;background:var(--f)}
+.ezeile input.farbig{field-sizing:content;width:auto;max-width:100%;padding:0 12px;border-radius:14px;background:var(--f);color:#fff}.ezeile input.farbig+small{padding-top:3px}
+.palette{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 12px 6px}.ton{width:44px;height:44px;display:grid;place-items:center}.ton::before{content:"";width:30px;height:30px;border-radius:50%;background:var(--f)}.ton.ohne::before{border:2px dashed #94a3b8}.ton[aria-pressed=true]::before{box-shadow:0 0 0 3px #fff,0 0 0 5px #06192b}
+.palette+.ezeile{border-top:1px solid #e2e8f0}
