@@ -1,13 +1,14 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=21';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=21';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=21';
-import * as drive from './drive.js?v=21';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=22';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=22';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=22';
+import * as drive from './drive.js?v=22';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const svg = (d, g = 24) => `<svg width="${g}" height="${g}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
+  schichten: svg('<path d="m12 3 9 4.500-9 4.500-9-4.500z"/><path d="m3 12 9 4.500 9-4.500M3 16.500 12 21l9-4.500"/>'), runter: svg('<path d="M12 5v14M6 13l6 6 6-6"/>'),
   kalender: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>'), haken: svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
   zurueck: svg('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-1" transform="translate(0 -2)"/>'),
   wolke: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.460h.350a3.750 3.750 0 0 1 0 7.500z"/>'), minus: svg('<path d="M5 12h14"/>'),
@@ -19,9 +20,10 @@ const I = {
 };
 const TABS = [['anziehen', 'Anziehen'], ['outfits', 'Outfits'], ['schrank', 'Schrank']];
 // Körperstellen sind fest, die Kategorien und Anlässe selbst verwaltet man in den Einstellungen
-const ZONEN = ['kopf', 'oben', 'unten', 'schuhe'], STELLEN = [['oben', 'Oberkörper'], ['unten', 'Beine'], ['schuhe', 'Füsse'], ['kopf', 'Kopf']], STELLE = Object.fromEntries(STELLEN);
-const KATS0 = [['T-Shirts', 'oben'], ['Pullover', 'oben'], ['Hosen', 'unten'], ['Schuhe', 'schuhe'], ['Caps', 'kopf']], PLATZ0 = Object.fromEntries(KATS0);
-const EINZAHL = { 'T-Shirts': 'T-Shirt', Pullover: 'Pullover', Hosen: 'Hose', Schuhe: 'Schuhe', Caps: 'Cap' }, ANLAESSE = ['Alltag', 'Arbeit', 'Elegant', 'Ausgang', 'Sport'];
+// Der Oberkörper hat bis zu fünf Schichten, «oben» ist die innerste. an.auf nennt die Teile, die gerade offen getragen werden.
+const OBEN = ['oben', 'oben2', 'oben3', 'oben4', 'oben5'], ZONEN = ['kopf', ...OBEN, 'unten', 'schuhe'], STELLEN = [['oben', 'Oberkörper'], ['unten', 'Beine'], ['schuhe', 'Füsse'], ['kopf', 'Kopf']], STELLE = Object.fromEntries(STELLEN);
+const KATS0 = [['T-Shirts', 'oben'], ['Pullover', 'oben'], ['Hosen', 'unten'], ['Schuhe', 'schuhe'], ['Caps', 'kopf'], ['Jacken', 'oben', 1.5]], PLATZ0 = Object.fromEntries(KATS0.map(([k, p]) => [k, p]));
+const EINZAHL = { 'T-Shirts': 'T-Shirt', Pullover: 'Pullover', Jacken: 'Jacke', Hosen: 'Hose', Schuhe: 'Schuhe', Caps: 'Cap' }, ANLAESSE = ['Alltag', 'Arbeit', 'Elegant', 'Ausgang', 'Sport'];
 // Farben für Anlässe. Mit 1 am Schluss ist die Schrift darauf dunkel, sonst weiss (Kontrast überall mindestens 4,5)
 const FARBTOENE = { rot: ['Rot', '#dc2626'], orange: ['Orange', '#f97316', 1], gelb: ['Gelb', '#facc15', 1], hellgruen: ['Hellgrün', '#86efac', 1], gruen: ['Grün', '#15803d'], tuerkis: ['Türkis', '#2dd4bf', 1], petrol: ['Petrol', '#0e7490'], hellblau: ['Hellblau', '#7dd3fc', 1], blau: ['Blau', '#2563eb'], dunkelblau: ['Dunkelblau', '#1e3a8a'], violett: ['Violett', '#7c3aed'], flieder: ['Flieder', '#c4b5fd', 1], pink: ['Pink', '#be185d'], rosa: ['Rosa', '#f9a8d4', 1], beige: ['Beige', '#e0c9a6', 1], braun: ['Braun', '#854d0e'], hellgrau: ['Hellgrau', '#cbd5e1', 1], grau: ['Grau', '#475569'], schwarz: ['Schwarz', '#0f172a'] };
 const LEER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
@@ -33,16 +35,17 @@ const LICHT = { licht: [1.5, 1.9, 2.4, 1], hautton: '#cdc4b8', schatten: .9 };
 const lies = (k, sonst) => { try { return JSON.parse(localStorage.getItem(k)) ?? sonst; } catch { return sonst; } };
 const schreibe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* Speicher gesperrt */ } };
 const texte = (l) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 40)))] : [];
+const anPruefen = (o) => Object.fromEntries([...ZONEN, 'auf'].filter((z) => typeof o?.[z] === 'string' && o[z]).map((z) => [z, o[z].slice(0, 600)]));
+const offenPruefen = (o) => { if (!o || !['foto', 'mitte'].includes(o.art)) return null; const p = (l) => Array.isArray(l) && l.length === 3 && l.every((x) => Number.isFinite(x) && x >= 0 && x <= 1); return { art: o.art, ...(p(o.l) && p(o.r) && { l: o.l, r: o.r }) }; };
 function pruefen(d) {
   const aus = { app: 'kleiderschrank', v: 1, teile: {}, outfits: {}, kats: {}, anl: {}, trag: {} }, zahl = (x) => Number.isFinite(x) ? x : 0, str = (x) => typeof x === 'string' ? x : '';
-  for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, vorne: str(x.vorne), hinten: str(x.hinten) || null, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), neu: zahl(x.neu), t: zahl(x.t) };
-  for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: Object.fromEntries(ZONEN.filter((z) => typeof x.an?.[z] === 'string').map((z) => [z, x.an[z]])), neu: zahl(x.neu), t: zahl(x.t) };
+  for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, vorne: str(x.vorne), hinten: str(x.hinten) || null, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), ...(offenPruefen(x.offen) && { offen: offenPruefen(x.offen) }), neu: zahl(x.neu), t: zahl(x.t) };
+  for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: anPruefen(x.an), neu: zahl(x.neu), t: zahl(x.t) };
   // Trage-Tagebuch: ein Eintrag je Tag und Kombination. Namen werden mitgeschrieben, falls Teil oder Outfit später gelöscht wird.
-  const jeZone = (o) => Object.fromEntries(ZONEN.filter((z) => typeof o?.[z] === 'string').map((z) => [z, o[z].slice(0, 200)]));
-  for (const [id, x] of Object.entries(d?.trag || {})) if (x && typeof x === 'object') { if (x.weg) aus.trag[id] = { weg: true, t: zahl(x.t) }; else if (/^\d{4}-\d\d-\d\d$/.test(x.tag) && Object.keys(jeZone(x.an)).length) aus.trag[id] = { tag: x.tag, an: jeZone(x.an), namen: jeZone(x.namen), outfit: str(x.outfit), name: str(x.name).slice(0, 60), t: zahl(x.t) }; }
+  for (const [id, x] of Object.entries(d?.trag || {})) if (x && typeof x === 'object') { if (x.weg) aus.trag[id] = { weg: true, t: zahl(x.t) }; else if (/^\d{4}-\d\d-\d\d$/.test(x.tag) && ZONEN.some((z) => typeof x.an?.[z] === 'string')) aus.trag[id] = { tag: x.tag, an: anPruefen(x.an), namen: anPruefen(x.namen), outfit: str(x.outfit), name: str(x.name).slice(0, 60), t: zahl(x.t) }; }
   // Gelöschte Kategorien behalten Name und Stelle, falls ein anderes Gerät ihnen noch ein Teil zuordnet
   for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(k === 'anl' && (Object.hasOwn(FARBTOENE, x.farbe) || x.farbe === 'oliv') && { farbe: x.farbe === 'oliv' ? 'gruen' : x.farbe }), ...(x.weg && { weg: true }) };
-  KATS0.forEach(([id, platz], ord) => { aus.kats[id] ||= { name: id, platz, ord, t: 0 }; }); ANLAESSE.forEach((id, ord) => { aus.anl[id] ||= { name: id, ord, t: 0 }; });
+  KATS0.forEach(([id, platz, ord], i) => { if (!Object.values(aus.kats).some((x) => !x.weg && x.name === id)) aus.kats[id] ||= { name: id, platz, ord: ord ?? i, t: 0 }; }); ANLAESSE.forEach((id, ord) => { aus.anl[id] ||= { name: id, ord, t: 0 }; });
   const lebt = [...Object.values(aus.teile), ...Object.values(aus.outfits)].filter((x) => !x.weg);
   for (const id of [...texte(d?.anlaesse), ...lebt.flatMap((x) => x.tags)]) aus.anl[id] ||= { name: id, ord: 50, t: 0 };
   for (const x of lebt) if (x.kat) aus.kats[x.kat] ||= { name: x.kat, platz: 'oben', ord: 50, t: 0 };
@@ -65,8 +68,20 @@ const eintraege = (k) => Object.entries(daten[k]).filter(([, x]) => !x.weg).map(
 const teile = () => eintraege('teile').filter((t) => fotos.has(t.vorne)), outfits = () => eintraege('outfits').reverse();
 const T = (id) => { const x = id && daten.teile[id]; return x && !x.weg && fotos.has(x.vorne) ? { ...x, id } : null; };
 const bildVon = (t) => fotos.get(t.vorne)?.klein || LEER;
-const sauber = (x) => Object.fromEntries(ZONEN.filter((z) => T(x[z])).map((z) => [z, x[z]]));
-const gleich = (x, y) => { const a = sauber(x), b = sauber(y); return Object.keys(a).length > 0 && ZONEN.every((z) => a[z] === b[z]); }, jetzt = () => outfits().find((o) => gleich(o.an, an));
+// Schichten am Oberkörper als Liste, innerste zuerst. Fehlt ein Teil, rücken die äusseren nach.
+const schichten = (x) => [...new Set(OBEN.map((z) => x[z]).filter((id) => T(id)))], mitSchichten = (x, l) => ({ ...Object.fromEntries(Object.entries(x).filter(([z]) => !OBEN.includes(z))), ...Object.fromEntries(l.slice(0, OBEN.length).map((id, i) => [OBEN[i], id])) });
+const aufListe = (x) => (x.auf || '').split(',').filter(Boolean), klappbar = (id) => T(id)?.offen?.art === 'mitte';
+const sauber = (x) => { const l = schichten(x), auf = aufListe(x).filter((id) => l.includes(id) && klappbar(id)).sort().join(), rest = Object.fromEntries(['kopf', 'unten', 'schuhe'].filter((z) => T(x[z])).map((z) => [z, x[z]])); return { ...mitSchichten(rest, l), ...(auf && { auf }) }; };
+const traegt = (id, x = an) => ZONEN.some((z) => x[z] === id), ohne = (x, id) => sauber(OBEN.some((z) => x[z] === id) ? mitSchichten(x, schichten(x).filter((y) => y !== id)) : Object.fromEntries(Object.entries(x).filter(([, y]) => y !== id)));
+// Übliche Stelle eines Teils: T-Shirt innen, Jacke aussen. Nur ein Vorschlag, umordnen geht jederzeit.
+const istJacke = (k) => k === 'Jacken' || /jacke|mantel|blazer|weste|parka|coat|sakko/i.test(katName(k)), rang = (k) => istJacke(k) ? 5 : k === 'T-Shirts' || /shirt|top|unter/i.test(katName(k)) ? 1 : k === 'Pullover' || /pull|sweat|hoodie|strick/i.test(katName(k)) ? 3 : 2;
+function mit(x, id) {
+  const t = T(id), z = platz(t.kat); if (z !== 'oben') return { ...x, [z]: id }; const l = schichten(x).filter((y) => y !== id), alt = l.findLastIndex((y) => T(y).kat === t.kat);
+  if (alt >= 0) l[alt] = id; else if (l.length >= OBEN.length) { melde('Mehr als fünf Schichten gehen nicht'); return x; } else { const i = l.findIndex((y) => rang(T(y).kat) > rang(t.kat)); l.splice(i < 0 ? l.length : i, 0, id); } return mitSchichten(x, l);
+}
+// Alle getragenen Teile mit ihrer Schicht, so wie sie in 3D gebaut werden
+const kleiderVon = (x) => { const l = schichten(x), auf = aufListe(x); return ZONEN.map((z) => OBEN.includes(z) ? l[OBEN.indexOf(z)] : x[z]).map(T).filter(Boolean).map((t) => { const i = l.indexOf(t.id); return i < 0 ? t : { ...t, schicht: i, aufJetzt: klappbar(t.id) && auf.includes(t.id) }; }); };
+const gleich = (x, y) => { const p = sauber(x), q = sauber(y); return Object.keys(p).length > 0 && [...ZONEN, 'auf'].every((z) => p[z] === q[z]); }, jetzt = () => outfits().find((o) => gleich(o.an, an));
 // ── Trage-Tagebuch ──
 // Die Kennung besteht aus Tag und Teilen. So entsteht derselbe Eintrag auf zwei Geräten nicht doppelt. Gezählt werden Tage.
 const tagText = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, tagDatum = (s) => { const [j, m, d] = s.split('-').map(Number); return new Date(j, m - 1, d, 12); };
@@ -90,11 +105,11 @@ const tagWort = (tag) => her(tag) === 0 ? 'heute' : her(tag) === 1 ? 'gestern' :
 function eintragen(tag, v, mitDatum) {
   const q = quelle(v), k = kombi(q.an); if (!k) return melde('Zieh dem Avatar zuerst etwas an'); if (tag > heute()) return melde('Dieser Tag liegt in der Zukunft');
   const da = (tragStand().tage.get(tag) || []).find((x) => kombi(x.an) === k); if (da) return austragen(da.id);
-  const id = tag + '|' + k; merke('trag', id, { tag, ...q, namen: Object.fromEntries(Object.entries(q.an).map(([z, x]) => [z, daten.teile[x].name])) });
+  const id = tag + '|' + k; merke('trag', id, { tag, ...q, namen: Object.fromEntries(ZONEN.filter((z) => q.an[z]).map((z) => [z, daten.teile[q.an[z]].name])) });
   if (mitDatum) melde('Für heute eingetragen', () => { merke('trag', id, { weg: true }); form = { art: 'wann', v, vor: form }; zeigeBlatt(); }, 'Anderer Tag'); else melde(`Für ${tagWort(tag)} eingetragen`);
 }
 function austragen(id) { const x = daten.trag[id]; merke('trag', id, { weg: true }); melde(`Eintrag für ${tagWort(x.tag)} entfernt`, () => merke('trag', id, x)); }
-const eintragOutfit = (x) => outfits().find((o) => o.id === x.outfit) || outfits().find((o) => kombi(o.an) === kombi(x.an)), eintragTeile = (x) => ZONEN.map((z) => T(x.an[z]));
+const eintragOutfit = (x) => outfits().find((o) => o.id === x.outfit) || outfits().find((o) => kombi(o.an) === kombi(x.an)), eintragTeile = (x) => kleiderVon(x.an);
 const eintragWas = (x) => ZONEN.filter((z) => x.an[z]).map((z) => daten.teile[x.an[z]]?.name || x.namen[z] || 'Gelöschtes Teil');
 // Sortierung im Tab Outfits und im Schrank
 const SORTEN = [['', 'Normal'], ['oft', 'Meist getragen'], ['lange', 'Lange nicht getragen']]; let sorte = lies('ks_sorte', {}) || {};
@@ -110,11 +125,11 @@ const katFuer = (k) => { const l = kats(); return (l.find((x) => x.id === k) || 
 const freieFotos = () => { const weg = new Set(Object.values(daten.teile).flatMap((t) => [t.vorne, t.hinten])); return [...fotos.values()].filter((f) => f.form && !weg.has(f.id)); };
 let vorschlagStand = '', vorschlagListe = [];
 function vorschlaege() { const f = freieFotos(), s = f.map((x) => x.id + x.stand).sort().join(); if (s !== vorschlagStand) { vorschlagStand = s; vorschlagListe = paare(f); } return vorschlagListe; }
-function entwurf([v, h]) { const kat = katFuer(v.form.kat); let n = 1; const namen = new Set(eintraege('teile').map((t) => t.name)), basis = schoenerName(v.name); let name = basis || einzahl(kat) + ' 1'; while (namen.has(name)) name = (basis || einzahl(kat)) + ' ' + ++n; return { name, kat, vorne: v.id, hinten: h?.id || null, tags: [], sitz: [0, 0, 0] }; }
+function entwurf([v, h]) { const kat = katFuer(istJacke(v.name) ? 'Jacken' : v.form.kat); let n = 1; const namen = new Set(eintraege('teile').map((t) => t.name)), basis = schoenerName(v.name); let name = basis || einzahl(kat) + ' 1'; while (namen.has(name)) name = (basis || einzahl(kat)) + ' ' + ++n; return { name, kat, vorne: v.id, hinten: h?.id || null, tags: [], sitz: [0, 0, 0], ...(istJacke(kat) && { offen: { art: 'foto' } }) }; }
 
 // ── Kleider in 3D: werden bei Bedarf gebaut, die zuletzt gebrauchten bleiben im Speicher ──
-let A = null; const gebaut = new Map(), HALTEN = 10;
-const signatur = (t) => [platz(t.kat), t.vorne, fotos.get(t.vorne)?.stand, t.hinten, fotos.get(t.hinten)?.stand, ...t.sitz].join('|');
+let A = null; const gebaut = new Map(), HALTEN = 14;
+const signatur = (t) => [platz(t.kat), t.vorne, fotos.get(t.vorne)?.stand, t.hinten, fotos.get(t.hinten)?.stand, ...t.sitz, ...(t.schicht ? ['s' + t.schicht] : []), ...(t.offen?.art === 'foto' ? ['o', ...(t.offen.l || []), ...(t.offen.r || [])] : t.aufJetzt ? ['auf'] : [])].join('|');
 function dreiFuer(t) {
   const s = signatur(t); let p = gebaut.get(s); if (p) { gebaut.delete(s); gebaut.set(s, p); return p; }
   p = (async () => {
@@ -123,20 +138,22 @@ function dreiFuer(t) {
     if (stelle === 'kopf') return A.muetze(f.ober);
     const [v, h] = await Promise.all([t.vorne, t.hinten].map(async (id) => { const x = id && fotos.has(id) && await hole('pixel', id); return x ? alsBild(x) : null; }));
     if (!v) throw new Error('Das Foto fehlt auf diesem Gerät. Bitte mit Google verbinden.');
-    return kleidBauen({ vorne: v, hinten: h || v, ...passform(f, stelle === 'unten', t.sitz) });
+    if (stelle === 'oben' && t.offen?.art === 'foto') { const o = offenMachen(v, t.offen); return kleidBauen({ hinten: h || o.ersatz, schicht: t.schicht, ...passform(o.form, false, t.sitz, t.schicht), vorne: o.vorne, oeffnung: o.oeffnung, futter: o.futter, kragen: null }); }
+    if (stelle === 'oben' && t.aufJetzt) return kleidBauen({ hinten: h || v, schicht: t.schicht, ...passform(f, false, t.sitz, t.schicht), ...aufklappen(v, f) });
+    return kleidBauen({ vorne: v, hinten: h || v, schicht: t.schicht, ...passform(f, stelle === 'unten', t.sitz, t.schicht) });
   })();
   gebaut.set(s, p); p.catch(() => gebaut.delete(s));
-  const fest = new Set(ZONEN.map((z) => T(an[z])).filter(Boolean).map(signatur));
+  const fest = new Set(kleiderVon(an).map(signatur));
   for (const [k, q] of gebaut) { if (gebaut.size <= HALTEN) break; if (k === s || fest.has(k) || inArbeit.has(k)) continue; gebaut.delete(k); q.then((g) => { if (!A.traegt(g)) entsorgen(g); }, () => {}); }
   return p;
 }
 const inArbeit = new Set();
-async function dreiAlle(l) { l = l.filter(Boolean); const s = l.map(signatur); s.forEach((x) => inArbeit.add(x)); try { const aus = {}; for (const t of l) aus[platz(t.kat)] = await dreiFuer(t); return aus; } finally { s.forEach((x) => inArbeit.delete(x)); } }
+async function dreiAlle(l) { l = l.filter(Boolean); const s = l.map(signatur); s.forEach((x) => inArbeit.add(x)); try { const aus = { oben: [] }; for (const t of l) { const g = await dreiFuer(t), z = platz(t.kat); if (z === 'oben') aus.oben.push(g); else aus[z] = g; } return aus; } finally { s.forEach((x) => inArbeit.delete(x)); } }
 let kleidNr = 0;
-async function ankleiden(wippen) { const nr = ++kleidNr; try { const d = await dreiAlle(ZONEN.map((z) => T(an[z]))); if (nr === kleidNr) A.anziehen(d, wippen); } catch (e) { if (nr === kleidNr) melde(e.message); } }
+async function ankleiden(wippen) { const nr = ++kleidNr; try { const d = await dreiAlle(kleiderVon(an)); if (nr === kleidNr) A.anziehen(d, wippen); } catch (e) { if (nr === kleidNr) melde(e.message); } }
 // Jede Änderung am Avatar merkt sich den Stand davor. «Rückgängig» geht Schritt für Schritt zurück, auch nach einem Neustart.
 let verlauf = lies('ks_verlauf', []); if (!Array.isArray(verlauf)) verlauf = [];
-const anders = (x) => x && typeof x === 'object' && ZONEN.some((z) => (sauber(x)[z] || null) !== (sauber(an)[z] || null));
+const anders = (x) => { if (!x || typeof x !== 'object') return false; const p = sauber(x), q = sauber(an); return [...ZONEN, 'auf'].some((z) => p[z] !== q[z]); };
 function tragen(neu) { if (anders(neu)) { verlauf = [...verlauf, sauber(an)].slice(-30); schreibe('ks_verlauf', verlauf); } an = sauber(neu); schreibe('ks_an', an); ankleiden(true); }
 
 // Vorschaubilder am Avatar: einmal rechnen, dann auf dem Gerät behalten
@@ -155,7 +172,7 @@ async function rechnen() {
   } finally { rechnet = false; }
 }
 const vorschauImg = (l, kl = '') => { const s = vorschau(l); return `<img class="${kl}" data-bild="${esc(bildName(l))}" src="${s}" alt="">`; };
-const outfitTeile = (o) => ZONEN.map((z) => T(o.an[z]));
+const outfitTeile = (o) => kleiderVon(o.an);
 // Grosse Bilder für den Vergleich, gleicher Winkel und Ausschnitt wie die Vorschau. Nacheinander gerechnet, die letzten bleiben im Speicher.
 const grosse = new Map(); let kette = Promise.resolve();
 function grossBild(l, hinten) {
@@ -226,11 +243,12 @@ const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue 
   const zurueck = verlauf.some(anders), etwas = Object.keys(sauber(an)).length > 0, da = etwas && istGetragen(heute(), ''); if (!zurueck && !etwas) return '';
   return `<div class="ueber">${zurueck ? B('vorher', '', I.zurueck + (breit || !etwas ? 'Rückgängig' : ''), 'leeren glas' + (breit || !etwas ? '' : ' nursymbol'), 'aria-label="Rückgängig"') : ''}${etwas ? B('heute', '', da ? I.haken + 'Getragen' : 'Heute getragen', 'leeren glas trugknopf' + (da ? ' da' : ''), `aria-label="${da ? 'Heute getragen, Eintrag entfernen' : 'Als heute getragen eintragen'}" ${P(da)}`) : ''}</div>`; };
 // Horizontaler Reiter mit Liste
+const schichtKnopf = () => { const n = schichten(an).length; return n ? B('schichten', '', I.schichten + (n > 1 ? `<em>${n}</em>` : ''), 'rund', `aria-label="Schichten, ${n} am Oberkörper"`) : ''; };
 const balken = () => `<div class="balken reihe glas"><i class="feld"></i>${[{ id: 'Outfits', name: 'Outfits' }, ...kats()].map((k) => B('kat', k.id, esc(k.name), '', P(kat === k.id))).join('')}</div>`;
 function auswahl() {
   if (kat !== 'Outfits' && !kats().some((k) => k.id === kat)) kat = 'Outfits';
-  const o = kat === 'Outfits', l = o ? outfits() : teile().filter((t) => t.kat === kat), sl = platz(kat), at = l.findIndex((x) => o ? gleich(x.an, an) : an[sl] === x.id), v = vorschlaege().length;
-  const html = l.map((x, i) => B(o ? 'outfit' : 'tragen', x.id, `<span>${esc(x.name)}</span>${o ? vorschauImg(outfitTeile(x)) : `<img src="${bildVon(x)}" alt="">`}`, '', P(i === at))).join('') + (!o && l.length ? B('leer', sl, '<span>Nichts</span>', '', P(!an[sl])) : '');
+  const o = kat === 'Outfits', l = o ? outfits() : teile().filter((t) => t.kat === kat), da = (x) => o ? gleich(x.an, an) : traegt(x.id), at = l.findIndex(da), v = vorschlaege().length;
+  const html = l.map((x) => B(o ? 'outfit' : 'tragen', x.id, `<span>${esc(x.name)}</span>${o ? vorschauImg(outfitTeile(x)) : `<img src="${bildVon(x)}" alt="">`}`, '', P(o ? x === l[at] : da(x)))).join('') + (!o && l.length ? B('leer', kat, '<span>Nichts</span>', '', P(at < 0)) : '');
   const leer = v && !teile().length ? `<p>${v === 1 ? 'Ein neues Teil wartet' : v + ' neue Teile warten'} im Schrank.</p>${B('tab', 'schrank', '<span>Jetzt einordnen</span>')}` : o ? '<p>Noch keine Outfits. Zieh etwas an und tippe auf «Speichern».</p>' : `<p>Noch nichts in «${esc(katName(kat))}».</p>`;
   return { akt: l[at], o, html: `<div class="liste glas scroll">${l.length ? `${html}<p>${at < 0 ? '–' : at + 1} / ${l.length}</p>` : leer}</div>` };
 }
@@ -241,16 +259,16 @@ const vLos = () => vWahl ? `<div class="vunten">${B('vlos', '', 'Vergleichen', '
 const vGitter = () => { const l = vListe().filter((o) => ok(o, 'outfits') || vWahl.includes(o.id)); return `<h3>${vWahl.length === 2 ? 'Bereit zum Vergleichen' : vWahl.length ? 'Noch ein Outfit antippen' : 'Zwei Outfits antippen'}</h3><div class="gitter">${l.map((o) => { const n = vWahl.indexOf(o.id) + 1; return `<div class="karte glas${n ? ' an' : ''}">${B('vwahl', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span><i class="vnr">${n || ''}</i>`, 'wahl', P(!!n))}</div>`; }).join('')}</div>`; };
 const outfitGitter = () => { if (vWahl) return vGitter(); const l = sortiert(outfits().filter((o) => ok(o, 'outfits')), 'outfits'); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b>${oft(outfitTage(o))}<span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : anzahl('outfits') ? nichts('outfits') : '<p class=\"satz\">Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.</p>'; };
 const neuListe = () => { const v = vorschlaege(); return !v.length || anzahl('schrank') ? '' : `<h3>${v.length === 1 ? '1 neues Teil' : v.length + ' neue Teile'}</h3><div class="gruppe glas">${v.map(([a, b]) => B('neu', a.id, `<img src="${a.klein}" alt=""><b>${esc(schoenerName(a.name) || einzahl(katFuer(a.form.kat)))}</b><span>${b ? 'Vorne und hinten' : 'Nur ein Foto'}</span>`, 'teil')).join('')}${v.length > 1 ? B('alleNeu', '', 'Alle übernehmen', 'haupt breitknopf') : ''}</div>`; };
-const schrankListe = () => { const l = sortiert(teile(), 'schrank'), g = kats().map(({ id: k, name }) => { const q = l.filter((t) => t.kat === k && ok(t, 'schrank')); return q.length ? `<h3>${esc(name)}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b>${oft(teilTage(t.id))}<span>${tg(t)}</span>`, 'teil', P(an[platz(t.kat)] === t.id))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (anzahl('schrank') ? nichts('schrank') : vorschlaege().length ? '' : '<p class=\"satz\">Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.</p>')); };
+const schrankListe = () => { const l = sortiert(teile(), 'schrank'), g = kats().map(({ id: k, name }) => { const q = l.filter((t) => t.kat === k && ok(t, 'schrank')); return q.length ? `<h3>${esc(name)}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b>${oft(teilTage(t.id))}<span>${tg(t)}</span>`, 'teil', P(traegt(t.id)))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (anzahl('schrank') ? nichts('schrank') : vorschlaege().length ? '' : '<p class=\"satz\">Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.</p>')); };
 
 function seite() {
   if (!fotos.size && !drive.verbunden()) return `<div class="willkommen"><section class="glas"><h1>Kleiderschrank</h1><p>Verbinde dich mit Google, damit deine Fotos aus dem Drive-Ordner «Kleiderschrank» erscheinen. Die App liest sie nur und verändert sie nie.</p>${B('wolke', '', 'Mit Google verbinden', 'haupt')}</section></div>`;
   if (breit) {
     const etwas = Object.keys(sauber(an)).length > 0;
-    const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? '' : tab === 'outfits' ? outfitKnoepfe() : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
+    const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? schichtKnopf() : tab === 'outfits' ? outfitKnoepfe() : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
     if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest(tab)}</div></div>`;
     const j = jetzt();
-    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${rueckKnopf()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${j ? oft(outfitTage(j)) : ''}${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
+    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${rueckKnopf()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${j ? oft(outfitTage(j)) : ''}${kleiderVon(an).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
   }
   return null; // Handy: drei Seiten nebeneinander, siehe handySeite
 }
@@ -260,7 +278,7 @@ const kopf = (b, knoepfe) => `<header class="kopf"><h1>${I[b]}<span class="nur-v
 function handySeite(b) {
   if (b !== 'anziehen') return `${kopf(b, b === 'outfits' ? outfitKnoepfe() : filterKnopf(b) + einstKnopf())}${rest(b)}`;
   const { html } = auswahl(), etwas = Object.keys(sauber(an)).length > 0;
-  return `${kopf(b, etwas && !jetzt() ? B('speichern', '', 'Speichern', 'kopfsichern') : '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${rueckKnopf()}</div></div>`;
+  return `${kopf(b, (etwas && !jetzt() ? B('speichern', '', 'Speichern', 'kopfsichern') : '') + schichtKnopf())}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${rueckKnopf()}</div></div>`;
 }
 // ── Tableiste wie in FitTrack ──
 // Startet minimiert. Runterscrollen und Tabwechsel minimieren, nur ein Tipp auf den leeren Hintergrund schaltet um.
@@ -380,20 +398,38 @@ function zeigeBlatt() {
   if (form.art === 'teil') {
     const t = form.t, frei = freieFotos().filter((f) => f.id !== t.vorne && f.id !== t.hinten);
     h = `<input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
-      <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${tagWahl((x) => t.tags.includes(x), 'ftag')}${form.id ? tageListe(teilTage(form.id)) : ''}
+      <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${platz(t.kat) === 'oben' ? `<h3>Vorderseite</h3><div class="chips">${[['', 'Bleibt zu'], ['foto', 'Offen fotografiert'], ['mitte', 'Zu, lässt sich öffnen']].map(([v, n]) => B('foffen', v, n, 'chip', P((t.offen?.art || '') === v))).join('')}${t.offen?.art === 'foto' ? B('oeffnung', '', 'Öffnung anpassen', 'chip') : ''}</div>` : ''}${tagWahl((x) => t.tags.includes(x), 'ftag')}${form.id ? tageListe(teilTage(form.id)) : ''}
       ${t.hinten ? `<h3>Fotos</h3><div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
-      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben loeschrot') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
+      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben loeschrot') + B('anzieh', form.id, traegt(form.id) ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
   } else if (form.art === 'filter') {
     const b = form.tab, f = filter[b], n = (b === 'schrank' ? teile() : outfits()).filter((x) => ok(x, b)).length, was = b === 'schrank' ? (n === 1 ? 'Teil' : 'Teile') : n === 1 ? 'Outfit' : 'Outfits';
     h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}<h3>Sortieren</h3><div class="chips">${SORTEN.map(([v, n]) => B('sorte', v, n, 'chip', P((sorte[b] || '') === v))).join('')}</div><div class="knoepfe">${anzahl(b) || sorte[b] ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
+  } else if (form.art === 'schichten') {
+    const l = schichten(an).reverse(), auf = aufListe(an), mehr = teile().filter((t) => platz(t.kat) === 'oben' && !l.includes(t.id));
+    h = `<div class="btitel"><h2>Schichten</h2>${zu}</div>${l.length ? `<div class="schichten">${l.length > 1 ? '<span>Aussen</span>' : ''}${l.map((id, i) => { const t = T(id); return `<div class="kzeile"><img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b>${klappbar(id) ? B('sauf', id, auf.includes(id) ? 'Offen' : 'Zu', 'tagpille', `aria-label="${esc(t.name)} ${auf.includes(id) ? 'schliessen' : 'öffnen'}"`) : ''}</div>${i ? B('shoch', id, I.hoch, 'eknopf', `aria-label="${esc(t.name)} weiter nach aussen"`) : ''}${i < l.length - 1 ? B('srunter', id, I.runter, 'eknopf', `aria-label="${esc(t.name)} weiter nach innen"`) : ''}${B('sweg', id, I.zu, 'eknopf', `aria-label="${esc(t.name)} ausziehen"`)}</div>`; }).join('')}${l.length > 1 ? '<span>Innen</span>' : ''}</div>` : '<p>Der Avatar trägt nichts am Oberkörper.</p>'}${mehr.length && l.length < OBEN.length ? `<h3>Zusätzlich anziehen</h3><div class="reihe wahlreihe">${mehr.map((t) => B('sdazu', t.id, `<img src="${bildVon(t)}" alt="${esc(t.name)}">`)).join('')}</div>` : ''}${B('zu', '', 'Fertig', 'haupt')}`;
+  } else if (form.art === 'oeffnung') {
+    h = `<div class="btitel"><h2>Öffnung anpassen</h2>${zu}</div><p>Zieh die Punkte auf die Kanten der Jacke. Der helle Bereich dazwischen wird am Avatar ausgeschnitten.</p><div class="oebox" style="aspect-ratio:${form.b}/${form.h};width:min(100%,${(52 * form.b / form.h).toFixed(1)}vh)"><img src="${form.bild}" alt="" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg>${['l', 'r'].flatMap((s) => [0, 1, 2].map((i) => `<i data-p="${s}${i}"></i>`)).join('')}</div><div class="knoepfe">${B('oeneu', '', 'Neu vorschlagen', 'neben')}${B('zu', '', 'Fertig', 'haupt')}</div>`;
   } else if (form.art === 'wann') {
     const q = quelle(form.v); h = `<div class="btitel"><h2>Wann getragen?</h2>${zu}</div><p>${esc(q.name || eintragWas({ an: q.an, namen: {} }).join(', '))}</p><div class="chips">${[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = vorTagen(n), da = istGetragen(d, form.v); return B('wtag', d, (da ? I.haken : '') + (n ? n === 1 ? 'Gestern' : tagDatum(d).toLocaleDateString('de-CH', { weekday: 'long' }) : 'Heute'), 'chip tagchip', P(da)); }).join('')}</div><h3>Anderes Datum</h3><div class="knoepfe datumzeile"><input id="wdatum" type="date" aria-label="Datum" max="${heute()}" value="${form.datum || vorTagen(7)}">${B('wdatum', '', 'Eintragen', 'haupt')}</div>`;
   } else if (form.art === 'dazu') {
     const akt = Object.keys(sauber(an)).length && !jetzt(); h = `<div class="btitel"><h2>${esc(datumLang(form.tag))}</h2>${zu}</div><p>Was hast du getragen?</p><div class="dazu">${akt ? B('dazu', '', `${vorschauImg(ZONEN.map((z) => T(an[z])))}<b>Aktuell am Avatar</b>`, '', P(istGetragen(form.tag, ''))) : ''}${vListe().map((o) => B('dazu', o.id, `${vorschauImg(outfitTeile(o))}<b>${esc(o.name)}</b>`, '', P(istGetragen(form.tag, o.id)))).join('') || (akt ? '' : '<p>Speichere zuerst ein Outfit oder zieh dem Avatar etwas an.</p>')}</div>`;
-  } else h = `<div class="btitel"><h2>${form.id ? 'Outfit bearbeiten' : 'Outfit speichern'}</h2>${zu}</div><p>${ZONEN.map((z) => T((form.id ? daten.outfits[form.id].an : an)[z])?.name).filter(Boolean).map(esc).join(', ')}</p><input id="oname" aria-label="Name des Outfits" placeholder="Name, z. B. Abendessen" maxlength="60" value="${esc(form.name)}" autocomplete="off">${tagWahl((x) => form.tags.includes(x), 'ftag')}${form.id ? `${tageListe(outfitTage({ ...daten.outfits[form.id], id: form.id }))}<div class="chips">${B('heute', form.id, (istGetragen(heute(), form.id) ? I.haken : '') + 'Heute getragen', 'chip tagchip', P(istGetragen(heute(), form.id)))}${B('wann', form.id, 'Anderer Tag', 'chip')}</div>` : ''}<div class="knoepfe">${form.id ? B('loeschen', form.id, form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') : ''}${B('sichern', '', 'Speichern', 'haupt')}</div>`;
-  const alt = $('.gross', blatt); blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter', wann: 'Wann getragen', dazu: 'Outfit eintragen' }[form.art] || 'Outfit speichern'}">${h}</section>`;
-  if (form.art !== 'teil') return; const gleiche = alt?.dataset.key === grossKey(form.t); if (!gleiche) wendung = 0; blatt.prepend(gleiche ? alt : grossBauen(form.t)); seiteZeigen();
+  } else h = `<div class="btitel"><h2>${form.id ? 'Outfit bearbeiten' : 'Outfit speichern'}</h2>${zu}</div><p>${kleiderVon(form.id ? daten.outfits[form.id].an : an).map((t) => esc(t.name)).join(', ')}</p><input id="oname" aria-label="Name des Outfits" placeholder="Name, z. B. Abendessen" maxlength="60" value="${esc(form.name)}" autocomplete="off">${tagWahl((x) => form.tags.includes(x), 'ftag')}${form.id ? `${tageListe(outfitTage({ ...daten.outfits[form.id], id: form.id }))}<div class="chips">${B('heute', form.id, (istGetragen(heute(), form.id) ? I.haken : '') + 'Heute getragen', 'chip tagchip', P(istGetragen(heute(), form.id)))}${B('wann', form.id, 'Anderer Tag', 'chip')}</div>` : ''}<div class="knoepfe">${form.id ? B('loeschen', form.id, form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') : ''}${B('sichern', '', 'Speichern', 'haupt')}</div>`;
+  const alt = $('.gross', blatt); blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter', wann: 'Wann getragen', dazu: 'Outfit eintragen', schichten: 'Schichten', oeffnung: 'Öffnung anpassen' }[form.art] || 'Outfit speichern'}">${h}</section>`;
+  if (form.art === 'oeffnung') return oeZeichnen(); if (form.art !== 'teil') return; const gleiche = alt?.dataset.key === grossKey(form.t); if (!gleiche) wendung = 0; blatt.prepend(gleiche ? alt : grossBauen(form.t)); seiteZeigen();
 }
+// Öffnung einer offen fotografierten Jacke: sechs ziehbare Punkte auf dem Foto
+function oeZeichnen() {
+  const f = linien(form, form.form), hoehen = HOEHEN(form.form), p = Array.from({ length: 31 }, (_, i) => hoehen[0] + (hoehen[2] - hoehen[0]) * i / 30), box = $('.oebox', blatt); if (!box) return;
+  $('path', box).setAttribute('d', 'M' + [...p.map((y) => [f(y)[0], y]), ...p.reverse().map((y) => [f(y)[1], y])].map(([x, y]) => (x * 100).toFixed(2) + ' ' + (y * 100).toFixed(2)).join('L') + 'Z');
+  for (const i of box.querySelectorAll('i')) { i.style.left = form[i.dataset.p[0]][i.dataset.p[1]] * 100 + '%'; i.style.top = hoehen[i.dataset.p[1]] * 100 + '%'; }
+}
+async function oeOeffnen() {
+  const vor = form, t = form.t; try { const x = await hole('pixel', t.vorne); if (!x) throw new Error('Das Foto fehlt auf diesem Gerät. Bitte mit Google verbinden.'); const c = await alsBild(x); if (form !== vor) return; const v = oeffnungFinden(c), m = fotos.get(t.vorne).form; form = { art: 'oeffnung', vor, bild: c.toDataURL('image/png'), b: c.width, h: c.height, form: m, vorschlag: v, l: [...(t.offen.l || v.l)], r: [...(t.offen.r || v.r)] }; zeigeBlatt(); } catch (e) { melde(e.message); }
+}
+function oeMerken() { const { vor, l, r } = form; vor.t.offen = { art: 'foto', l, r }; const f = form; form = vor; teilMerken(); form = f; }
+{ let p = null; const zieh = (e) => { const b = $('.oebox', blatt)?.getBoundingClientRect(); if (!b || form?.art !== 'oeffnung') return; const [s, i] = p; let x = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width - p[2])); x = s === 'l' ? Math.min(x, form.r[i] - .02) : Math.max(x, form.l[i] + .02); form[s][i] = Math.round(x * 1e4) / 1e4; oeZeichnen(); };
+  blatt.addEventListener('pointerdown', (e) => { const box = e.isPrimary && e.target.closest('.oebox'); if (!box) return; const b = box.getBoundingClientRect(), hh = HOEHEN(form.form); let best = 60; for (const s of ['l', 'r']) for (const i of [0, 1, 2]) { const d = Math.hypot(e.clientX - b.left - form[s][i] * b.width, e.clientY - b.top - hh[i] * b.height); if (d < best) { best = d; p = [s, i, (e.clientX - b.left) / b.width - form[s][i]]; } } });
+  addEventListener('pointermove', (e) => { if (p && e.isPrimary) zieh(e); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (!p || !e.isPrimary) return; p = null; if (form?.art === 'oeffnung') { oeMerken(); zeichnen(); } }); }
 // Gesten im Teil-Blatt: Bild seitlich ziehen oder antippen dreht um, nach unten wischen schliesst. Im Fenster darunter
 // schliesst der Wisch nur, wenn es ganz oben steht, sonst wird normal gescrollt.
 { let g = null, uhrZu; // g: laufende Geste, achse 'x' dreht, 'y' schiebt das Blatt
@@ -507,9 +543,10 @@ einst.addEventListener('change', (e) => { const { k, id } = e.target.dataset; if
   einst.addEventListener('touchcancel', () => { if (zieht) { zieht = false; ab('translateX(0)'); } }, { passive: true }); }
 
 // Bestehende Teile werden bei jeder Änderung sofort gespeichert
-function teilMerken() { if (!form?.id || form.art !== 'teil') return; const { id, ...t } = form.t, alt = daten.teile[form.id]; merke('teile', form.id, { ...t, name: t.name.trim() || alt.name }); if (an[platz(alt.kat)] === form.id && platz(alt.kat) !== platz(t.kat)) { an = { ...an }; delete an[platz(alt.kat)]; an[platz(t.kat)] = form.id; schreibe('ks_an', an); } if (Object.values(an).includes(form.id)) ankleiden(); }
+function teilMerken() { if (!form?.id || form.art !== 'teil') return; const { id, ...t } = form.t, alt = daten.teile[form.id]; merke('teile', form.id, { ...t, name: t.name.trim() || alt.name }); if (traegt(form.id) && platz(alt.kat) !== platz(t.kat)) { an = sauber(mit(ohne(an, form.id), form.id)); schreibe('ks_an', an); } if (Object.values(an).includes(form.id)) ankleiden(); }
 const umschalten = (l, x) => l.includes(x) ? l.filter((y) => y !== x) : [...l, x], formTags = (f) => { if (form.art === 'teil') { form.t.tags = f(form.t.tags); teilMerken(); } else form.tags = f(form.tags); };
-function aufnehmen(t) { const id = 't' + [t.vorne, t.hinten].filter(Boolean).sort()[0]; merke('teile', id, { ...t, name: t.name.trim() || einzahl(t.kat), neu: Date.now() }); const z = platz(t.kat); if (!T(an[z])) an = { ...an, [z]: id }; schreibe('ks_an', an); return id; }
+function aufnehmen(t) { const id = 't' + [t.vorne, t.hinten].filter(Boolean).sort()[0]; merke('teile', id, { ...t, name: t.name.trim() || einzahl(t.kat), neu: Date.now() }); const z = platz(t.kat); if (z === 'oben' ? !schichten(an).length : !T(an[z])) an = mit(an, id); schreibe('ks_an', an); return id; }
+const schieben = (id, d) => { const l = schichten(an), i = l.indexOf(id), j = i + d; if (i < 0 || !l[j]) return; [l[i], l[j]] = [l[j], l[i]]; tragen(mitSchichten(an, l)); };
 const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'teil', id, t: structuredClone(T(id)) }; };
 const TUN = {
   tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; },
@@ -532,7 +569,10 @@ const TUN = {
     if (sicher !== v) { sicher = v; einstZeigen(); return; }
     sicher = ''; merke(k, id, { ...x, weg: true }); einstZeigen(); melde('«' + x.name + '» gelöscht');
   },
-  tragen(v) { const s = platz(T(v).kat); tragen({ ...an, [s]: an[s] === v ? null : v }); }, leer(v) { tragen({ ...an, [v]: null }); },
+  tragen(v) { tragen(traegt(v) ? ohne(an, v) : mit(an, v)); }, leer(v) { let x = an; for (const t of kleiderVon(an)) if (t.kat === v) x = ohne(x, t.id); tragen(x); },
+  schichten() { form = { art: 'schichten' }; }, sweg(v) { tragen(ohne(an, v)); }, shoch(v) { schieben(v, 1); }, srunter(v) { schieben(v, -1); }, sdazu(v) { tragen(mitSchichten(an, [...schichten(an), v])); },
+  sauf(v) { tragen({ ...an, auf: umschalten(aufListe(an), v).join() }); },
+  foffen(v) { const { offen, ...t } = form.t; form.t = v ? { ...t, offen: offen?.art === v ? offen : { art: v } } : t; teilMerken(); }, oeffnung() { oeOeffnen(); }, oeneu() { form.l = [...form.vorschlag.l]; form.r = [...form.vorschlag.r]; oeMerken(); },
   outfit(v) { tragen(daten.outfits[v].an); if (!breit) { kat = 'Outfits'; fahre('anziehen'); } },
   vorher() { let x; do x = verlauf.pop(); while (x && !anders(x)); schreibe('ks_verlauf', verlauf); if (x) { an = sauber(x); schreibe('ks_an', an); ankleiden(true); } }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); },
   wolke() { if (drive.verbunden()) { allesHolen(true); return; } drive.anmelden().then(() => { zeichnen(); allesHolen(true); }, stoerung); },
@@ -545,8 +585,8 @@ const TUN = {
   loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id, vor = daten.teile[id], anVor = an, { vorne, hinten } = vor; merke('teile', id, { weg: true, vorne, hinten }); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null;
     melde('«' + vor.name + '» gelöscht', () => { merke('teile', id, vor); an = anVor; schreibe('ks_an', an); ankleiden(); zeichnen(); }); },
   speichern() { const j = jetzt(); if (j) return melde('Schon gespeichert als «' + j.name + '»'); form = { art: 'outfit', name: '', tags: [] }; },
-  fkat(v) { form.t.kat = v; teilMerken(); }, ftag(v) { formTags((l) => umschalten(l, v)); },
-  anzieh(v) { const z = platz(T(v).kat); if (an[z] !== v) { tragen({ ...an, [z]: v }); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
+  fkat(v) { const war = istJacke(form.t.kat); form.t.kat = v; if (istJacke(v) && !war && !form.t.offen) form.t.offen = { art: 'foto' }; else if (!istJacke(v) && war && form.t.offen?.art === 'foto' && !form.t.offen.l) delete form.t.offen; teilMerken(); }, ftag(v) { formTags((l) => umschalten(l, v)); },
+  anzieh(v) { if (!traegt(v)) { tragen(mit(an, v)); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
   aendern(v) { const o = daten.outfits[v]; $('#hinweis').classList.remove('an'); form = { art: 'outfit', id: v, name: o.name, tags: o.tags }; },
   loeschen(v) { if (!form.sicher) { form.sicher = true; return; } daten.outfits[v] = { t: daten.outfits[v].t }; merke('outfits', v, { weg: true }); form = null; melde('Outfit gelöscht'); },
   sichern() {

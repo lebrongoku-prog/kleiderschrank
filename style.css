@@ -179,3 +179,8 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 .kdetail{margin-top:12px;padding:14px;display:grid;gap:10px}.kdetail h3{font-size:18px}.kzeile{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 8px;border-radius:16px;background:rgba(255,255,255,.55)}.kzeile img{flex:none;width:44px;height:64px;object-fit:contain}.kzeile div{flex:1}.kzeile b,.kzeile span{display:block;line-height:1.25;overflow-wrap:anywhere}.kzeile span{font-size:13px}
 .breit .kinnen{padding-top:calc(20px + var(--so))}.breit .kspalten{display:grid;grid-template-columns:minmax(0,1.700fr) minmax(0,1fr);gap:16px;align-items:start}.breit .kdetail{margin-top:0}#app.festbalken .kinnen{padding-top:10px}
 @media(prefers-reduced-motion:reduce){#kal,#kal.an{transition:none}}
+
+/* Schichten am Oberkörper und Öffnung einer Jacke */
+.schichten{display:grid;gap:8px}.schichten>span{font-size:13px;font-weight:600}.schichten .kzeile img{height:52px}.schichten .kzeile .eknopf{width:40px;background:rgba(255,255,255,.7)}.schichten .tagpille{margin-top:4px}
+.oebox{position:relative;margin:0 auto;touch-action:none;cursor:ew-resize;-webkit-user-select:none;user-select:none}.oebox img,.oebox svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.oebox path{fill:rgba(255,255,255,.55);stroke:var(--akz);stroke-width:2.500;vector-effect:non-scaling-stroke}
+.oebox i{position:absolute;width:26px;height:26px;margin:-13px;border-radius:50%;background:#fff;border:4px solid var(--akz);box-shadow:0 2px 8px rgba(3,16,36,.35);pointer-events:none}

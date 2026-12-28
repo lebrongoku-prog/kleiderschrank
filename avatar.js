@@ -83,10 +83,13 @@ function maskeLesen(cv, n) {
 function rahmen({ m, w, h }) { let x0 = w, x1 = 0, y0 = h, y1 = 0; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (m[y * w + x]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return { x0, x1, y0, y1 }; }
 // Farbe über den Rand hinausziehen, damit an der Seitennaht nichts Durchsichtiges erscheint.
 function randFuellen(cv) { const o = canvas2d(cv.width, cv.height), g = o.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'destination-in'; for (let a = 0; a < 8; a++) g.drawImage(cv, Math.cos(a * Math.PI / 4) * 5, Math.sin(a * Math.PI / 4) * 5); g.globalCompositeOperation = 'destination-over'; for (const r of [2, 5, 9, 15, 24, 36]) for (let a = 0; a < 12; a++) g.drawImage(o, Math.cos(a * Math.PI / 6) * r, Math.sin(a * Math.PI / 6) * r); return o; }
-export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe }) {
+// Blendet aus, was unter einem anderen Kleid steckt: Attribut schnitt > 0 heisst «verdeckt»
+const schnittShader = (s) => { s.vertexShader = 'attribute float schnitt; varying float vSchnitt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSchnitt = schnitt;'); s.fragmentShader = 'varying float vSchnitt;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vSchnitt > 0.) discard;'); };
+// schicht: 0 = innerste am Oberkörper. oeffnung(y) liefert [links, rechts] der offenen Vorderseite, alles als Anteil am Foto.
+export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe, schicht = 0, oeffnung = null, futter = null }) {
   const n = 176, M = maskeLesen(vorne, n), { m, a, w, h } = M, b = rahmen(M), oben = art === 'oben';
   // Ausschnitt für den Hals nur vorne
-  const loch = (x, y) => kragen && ((x / w - kragen[0]) / kragen[2]) ** 2 + ((y / h - kragen[1]) / kragen[3]) ** 2 < 1;
+  const loch = (x, y) => { if (oeffnung) { const [l, r] = oeffnung(y / h); if (x / w > l && x / w < r) return true; } return kragen && ((x / w - kragen[0]) / kragen[2]) ** 2 + ((y / h - kragen[1]) / kragen[3]) ** 2 < 1; };
   // Offene Enden: Saum, Ärmel, Bund. Dort bleibt der Stoff rund statt zuzulaufen.
   // offen(x, y, senkrecht): (x, y) liegt ausserhalb, senkrecht = Nachbar ober-/unterhalb.
   let offen, arme = null, ende = b.y1;
@@ -104,14 +107,14 @@ export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe }) {
   const ex = (x) => feld.x + (x + .5) / w * feld.w, ey = (y) => feld.y + (y + .5) / h * feld.h, cx = Math.round((b.x0 + b.x1) / 2); let biege = (x, y) => [x, y, 0];
   if (oben) {
     const seiten = [-1, 1].map((s, k) => {
-      if (!arme[k]) return null; let pit = null, zahl = 0;
-      for (let y = b.y0 + Math.round((ende - b.y0) * .15); y < ende; y++) { if (!m[y * w + cx]) continue; let x = cx; while (x > 0 && x < w - 1 && m[y * w + x + s]) x += s; let da = false; for (let q = x + 2 * s; q >= 0 && q < w; q += s) if (m[y * w + q]) { da = true; break; } if (da) { zahl++; pit ||= [x, y]; } }
-      if (!pit || zahl < 4) return null; let top = b.y0; while (top < pit[1] && !m[top * w + pit[0]]) top++;
+      if (!arme[k]) return null; let pit = null, zahl = 0; const rand = new Float32Array(h).fill(-1);
+      for (let y = b.y0 + Math.round((ende - b.y0) * .15); y < ende; y++) { if (!m[y * w + cx]) continue; let x = cx; while (x > 0 && x < w - 1 && m[y * w + x + s]) x += s; let da = false; for (let q = x + 2 * s; q >= 0 && q < w; q += s) if (m[y * w + q]) { da = true; break; } if (da) { zahl++; pit ||= [x, y]; rand[y] = Math.abs(ex(x) - 200) + feld.w / w * 1.2; } }
+      if (!pit || zahl < 4) return null; let letzte = h - 1; while (rand[letzte] < 0) letzte--; rand.fill(1e3, letzte + 1); let top = b.y0; while (top < pit[1] && !m[top * w + pit[0]]) top++;
       const S = [ex(pit[0]), Math.min(ey(top) + 24, ey(pit[1]))], dx = s * (arme[k][0] - S[0]), dy = arme[k][1] - S[1], l = Math.hypot(dx, dy); if (l < 25) return null;
       const w0 = armWinkel(l) - ABSTAND, zx = l * Math.cos(w0) + (200 - SCHULTER[0]) - s * (S[0] - 200), zy = l * Math.sin(w0) + SCHULTER[1] - S[1]; // dort hängt der Arm auf dieser Höhe
-      return { s, S, d: Math.max(0, Math.min(1.2, Math.atan2(zy, zx) - Math.atan2(dy, dx))) };
+      return { s, S, rand, d: Math.max(0, Math.min(1.2, Math.atan2(zy, zx) - Math.atan2(dy, dx))) };
     });
-    biege = (x, y) => { const q = seiten[x < 200 ? 0 : 1]; if (!q) return [x, y, 0]; const dx = q.s * (x - q.S[0]), dy = y - q.S[1], a = q.d * weich(-14, 20, dx); if (!a) return [x, y, 0]; return [q.S[0] + q.s * (dx * Math.cos(a) - dy * Math.sin(a)), q.S[1] + dx * Math.sin(a) + dy * Math.cos(a), a * q.s]; };
+    biege = (x, y) => { const q = seiten[x < 200 ? 0 : 1]; if (!q) return [x, y, 0]; const zeile = Math.round((y - feld.y) / feld.h * h - .5), rumpf = Math.abs(x - 200) < (q.rand[zeile] ?? -1); const dx = q.s * (x - q.S[0]), dy = y - q.S[1], gew = weich(-14, 20, dx), a = q.d * gew; if (!a) return [x, y, 0, rumpf ? 0 : gew]; return [q.S[0] + q.s * (dx * Math.cos(a) - dy * Math.sin(a)), q.S[1] + dx * Math.sin(a) + dy * Math.cos(a), a * q.s, rumpf ? 0 : gew]; };
     arme = arme.map((e) => e && biege(...e).slice(0, 2));
   } else {
     let schritt = b.y0; for (let y = b.y1 - 6; y > b.y0; y--) if (m[y * w + cx]) { schritt = y; break; }
@@ -126,18 +129,19 @@ export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe }) {
   }
   const px = Math.sqrt(feld.w / w * feld.h / h) * U, u = new Float32Array(w * h);
   // Je Punkt einmal zählen, wie viele Nachbarn an einem offenen Ende liegen (ausserhalb ist u immer 0).
-  const frei = new Uint8Array(w * h);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (m[y * w + x]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!m[(y + dy) * w + x + dx] && offen(x + dx, y + dy, dy !== 0)) frei[y * w + x]++;
+  const frei = new Float32Array(w * h), lang = oben && arme.some((e) => e && Math.hypot(Math.abs(e[0] - 200), e[1] - SCHULTER[1]) > 190);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) if (m[y * w + x]) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = y * w + x, j = (y + dy) * w + x + dx; if (m[j]) continue; if (offen(x + dx, y + dy, dy !== 0)) frei[i]++; else if (lang) { const f = Math.max(.25, Math.min(1, (a[i] - .5) / (a[i] - a[j] || 1))); frei[i] -= (1 - f) / f; } }
   for (let it = 0; it < 420; it++) for (let y = 1; y < h - 1; y++) for (let x = 1 + ((y + it) & 1), i = y * w + x; x < w - 1; x += 2, i += 2)
-    if (m[i]) u[i] += 1.75 * ((u[i + 1] + u[i - 1] + u[i + w] + u[i - w] + frei[i] * u[i] + 2 * px * px) / 4 - u[i]);
+    if (m[i]) u[i] += 1.75 * ((u[i + 1] + u[i - 1] + u[i + w] + u[i - w] + 2 * px * px) / Math.max(1, 4 - frei[i]) - u[i]);
   const z = new Float32Array(w * h), bund = (y) => { if (oben) return 1; const t = Math.min(1, (y - b.y0) / (b.y1 - b.y0) / .6); return .94 + .06 * t * t * (3 - 2 * t); }; // Bund schmaler, damit er unter das Oberteil passt
-  for (let i = 0; i < z.length; i++) if (m[i]) z[i] = tiefe * Math.tanh(Math.sqrt(Math.max(u[i], 0)) / tiefe) * bund(i / w | 0) + .002;
+  for (let i = 0; i < z.length; i++) if (m[i]) z[i] = tiefe * Math.tanh((lang ? (Math.sqrt(Math.max(u[i], 0) + 1e-4) - .01) * 1.12 : Math.sqrt(Math.max(u[i], 0))) / tiefe) * bund(i / w | 0) + .002;
   // Sehr dunkle Stoffe leicht anheben, damit Falten sichtbar bleiben
   const pd = vorne.getContext('2d').getImageData(0, 0, vorne.width, vorne.height).data; let hs = 0, hn = 0; for (let i = 0; i < pd.length; i += 64) if (pd[i + 3] > 200) { hs += pd[i] + pd[i + 1] + pd[i + 2]; hn += 3; } const hell = hs / hn < 45 ? 2.1 : hs / hn < 90 ? 1.35 : 1;
   const gruppe = new T.Group();
   const tex = (bild, seite) => {
     const c = randFuellen(bild), g = c.getContext('2d');
     if (seite > 0 && kragen) { g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(kragen[0] * c.width, kragen[1] * c.height, kragen[2] * c.width, kragen[3] * c.height, 0, 0, 7); g.fill(); }
+    if (seite > 0 && oeffnung) { g.globalCompositeOperation = 'destination-out'; g.beginPath(); for (let k = -2; k <= 62; k++) g.lineTo(oeffnung(k / 60)[0] * c.width, k / 60 * c.height); for (let k = 62; k >= -2; k--) g.lineTo(oeffnung(k / 60)[1] * c.width, k / 60 * c.height); g.fill(); }
     const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
   };
   // Rückseite spiegeln und auf die Silhouette der Vorderseite einpassen
@@ -146,8 +150,8 @@ export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe }) {
   hg.drawImage(randFuellen(hinten), bb.x0 * fh, bb.y0 * fh, (bb.x1 - bb.x0 + 1) * fh, (bb.y1 - bb.y0 + 1) * fh, hc.width - (b.x1 + 1) * f, b.y0 * f, (b.x1 - b.x0 + 1) * f, (b.y1 - b.y0 + 1) * f);
   for (const s of [1, -1]) {
     // Die Kante folgt genau der Silhouette (Schnittpunkte je Gitterkante). Beide Hälften teilen sie, darum ist die Naht dicht.
-    const pos = [], uv = [], ix = [], rand = [], nr = new Map(), dick = s < 0 ? .92 : 1;
-    const punkt = (x, y, zz, r) => { const [nx, ny, wi] = biege(ex(x), ey(y)); pos.push(X(nx), Y(ny), s * zz * dick - .004); if (r && wi) r = [r[0] * Math.cos(wi) + r[1] * Math.sin(wi), r[1] * Math.cos(wi) - r[0] * Math.sin(wi)]; uv.push((x + .5) / w, 1 - (y + .5) / h); if (r) rand.push([pos.length / 3 - 1, r]); return pos.length / 3 - 1; };
+    const pos = [], uv = [], ix = [], rand = [], arm = [], nr = new Map(), dick = s < 0 ? .92 : 1;
+    const punkt = (x, y, zz, r) => { const [nx, ny, wi, gew] = biege(ex(x), ey(y)); arm.push(gew > .5 ? 1 : 0); pos.push(X(nx), Y(ny), s * zz * dick - .004); if (r && wi) r = [r[0] * Math.cos(wi) + r[1] * Math.sin(wi), r[1] * Math.cos(wi) - r[0] * Math.sin(wi)]; uv.push((x + .5) / w, 1 - (y + .5) / h); if (r) rand.push([pos.length / 3 - 1, r]); return pos.length / 3 - 1; };
     const innen = (x, y) => { const k = y * w + x; if (!nr.has(k)) nr.set(k, punkt(x, y, z[k])); return nr.get(k); };
     const kante = (x0, y0, x1, y1) => { let p = y0 * w + x0, q = y1 * w + x1; const k = -1 - (Math.min(p, q) * 2 + (y0 !== y1 ? 1 : 0)); if (nr.has(k)) return nr.get(k); if (!m[p]) { [x0, y0, x1, y1] = [x1, y1, x0, y0]; [p, q] = [q, p]; }
       const f = Math.max(.02, Math.min(.98, (a[p] - .5) / (a[p] - a[q] || 1))), o = offen(x1, y1, y0 !== y1), G = (c, d) => { const g = Math.max(1, Math.min(w - 2, c)), e = Math.max(1, Math.min(h - 2, d)), j = e * w + g; return [a[j - 1] - a[j + 1], a[j - w] - a[j + w]]; }, g = G(x0, y0), L = Math.hypot(...g) || 1;
@@ -156,13 +160,15 @@ export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe }) {
       const E = [[x, y], [x + 1, y], [x + 1, y + 1], [x, y + 1]], v = []; for (let k = 0; k < 4; k++) { const A = E[k], B = E[(k + 1) % 4], ma = m[A[1] * w + A[0]], mb = m[B[1] * w + B[0]]; if (ma) v.push(innen(...A)); if (ma !== mb) v.push(kante(...A, ...B)); }
       for (let k = 2; k < v.length; k++) s > 0 ? ix.push(v[0], v[k], v[k - 1]) : ix.push(v[0], v[k - 1], v[k]);
     }
-    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('schnitt', new T.Float32BufferAttribute(new Float32Array(arm.length).fill(-9), 1)); g.userData.arm = arm; g.setIndex(ix); g.computeVertexNormals();
     for (const [k, r] of rand) g.attributes.normal.setXYZ(k, r[0] * .97, r[1] * .97, s * .24);
-    const mat = new T.MeshStandardMaterial({ map: tex(s > 0 ? vorne : hc, s), roughness: .92, alphaTest: .5, alphaToCoverage: true, side: T.DoubleSide }); mat.color.setScalar(hell); mat.polygonOffset = true; mat.polygonOffsetUnits = oben ? -11000 : -4000; // Oberteil liegt immer über der Hose, die Hose über der Haut
+    const mat = new T.MeshStandardMaterial({ map: tex(s > 0 ? vorne : hc, s), roughness: .92, alphaTest: .5, alphaToCoverage: true, side: T.DoubleSide }); mat.color.setScalar(hell); mat.polygonOffset = true; mat.polygonOffsetUnits = oben ? -11000 - schicht * 1500 : -4000; mat.onBeforeCompile = schnittShader; // Oberteil liegt immer über der Hose, die Hose über der Haut
     const o = new T.Mesh(g, mat); o.castShadow = o.receiveShadow = true; gruppe.add(o);
+    // Offene Jacke: innen sieht man das Futter statt der Aussenseite
+    if (oeffnung) { mat.side = T.FrontSide; const c = new T.Color(futter || '#555'), fm = mat.clone(); fm.map = mat.map; fm.side = T.BackSide; fm.onBeforeCompile = (q) => { schnittShader(q); q.fragmentShader = q.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = diffuse;'); }; fm.color = c; fm.emissive = c.clone().multiplyScalar(.3); const i = new T.Mesh(g, fm); i.receiveShadow = true; gruppe.add(i); }
   }
   // Dunkle Trennwand im Innern, damit man seitlich nicht durch beide Ärmel hindurchsieht
-  if (oben) { const c = canvas2d(1, 1), g = c.getContext('2d'); g.drawImage(vorne, vorne.width * .4, vorne.height * .4, vorne.width * .2, vorne.height * .2, 0, 0, 1, 1); const [r, gr, bl] = g.getImageData(0, 0, 1, 1).data, yo = ey(b.y0) + 38, yu = ey(ende) - 12;
+  if (oben && !oeffnung) { const c = canvas2d(1, 1), g = c.getContext('2d'); g.drawImage(vorne, vorne.width * .4, vorne.height * .4, vorne.width * .2, vorne.height * .2, 0, 0, 1, 1); const [r, gr, bl] = g.getImageData(0, 0, 1, 1).data, yo = ey(b.y0) + 38, yu = ey(ende) - 12;
     const wand = new T.Mesh(new T.PlaneGeometry(.15, (yu - yo) * U), new T.MeshBasicMaterial({ color: new T.Color(`rgb(${r},${gr},${bl})`).multiplyScalar(.3), side: T.DoubleSide })); wand.rotation.y = Math.PI / 2; wand.position.set(0, Y((yo + yu) / 2), 0); gruppe.add(wand); }
   // Prüft, ob ein Punkt sicher unter dem Stoff liegt; dort wird die Figur ausgeblendet.
   const R = 5, RW = 160, RH = 310, raster = new Uint8Array(RW * RH), frei0 = (i, j) => i < R || j < R || i >= w - R || j >= h - R || [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]].some(([dx, dy]) => !m[(j + dy) * w + i + dx] || loch(i + dx * 1.6, j + dy * 1.6));
@@ -170,6 +176,12 @@ export function kleidBauen({ vorne, hinten, feld, art, kragen, tiefe }) {
   gruppe.userData.deckt = (x, y) => { const p = Math.round(x / 2.5), q = Math.round(y / 2.5); return p >= 0 && q >= 0 && p < RW && q < RH && raster[q * RW + p] === 1; };
   gruppe.userData.arme = arme; { const sp = [], yb = Math.min(b.y1, b.y0 + Math.round((b.y1 - b.y0) * .03)); let l = b.x0, r = b.x1; while (l < r && !m[yb * w + l]) l++; while (r > l && !m[yb * w + r]) r--; for (let x = 0; x < w; x++) { let y = b.y0; while (y < h - 1 && !m[y * w + x]) y++; sp[x] = ey(y); } gruppe.userData.von = (x) => { const q = Math.max(l + 3, Math.min(r - 3, (x - feld.x) / feld.w * w - .5)), i = q | 0; return sp[i] + ((sp[i + 1] ?? sp[i]) - sp[i]) * (q - i); }; }
   gruppe.userData.bis = ey(ende); // sichtbare Höhe des Kleids
+  // Wie tief ein Punkt (auf Arm oder Rumpf) unter diesem Oberteil steckt; negativ = sichtbar. Gilt für Haut und innere Schichten.
+  const laenge = [0, 1].map((s) => { const e = arme?.[s]; return e ? Math.hypot((s ? 400 - e[0] : e[0]) - SCHULTER[0], e[1] - SCHULTER[1]) - 12 : 0; }), bis = gruppe.userData.bis; gruppe.userData.laenge = Math.max(...laenge); gruppe.userData.offen = !!oeffnung;
+  gruppe.userData.deckung = (x, y, z, amArm) => {
+    const quer = Math.abs(x - 200); if (amArm) return laenge[x < 200 ? 0 : 1] - Math.hypot(quer - 200 + SCHULTER[0], y - SCHULTER[1]);
+    let q = Math.min(y - 88, bis - 8 - y, Math.max(quer - 33, y - 142)); if (oeffnung && z > -.01) { const [l, r] = oeffnung((y - feld.y) / feld.h); q = Math.min(q, Math.max(feld.x + l * feld.w - x, x - feld.x - r * feld.w) - 14); } return q;
+  };
   gruppe.userData.saum = Y(feld.y + ende / h * feld.h);
   return gruppe;
 }
@@ -204,7 +216,7 @@ export async function avatarStarten(leinwand) {
   const boden = new T.Mesh(new T.PlaneGeometry(6, 6), new T.ShadowMaterial({ opacity: .22 })); boden.rotation.x = -Math.PI / 2; boden.receiveShadow = true; S.add(boden);
   const kont = new T.Mesh(new T.PlaneGeometry(1.15, .72), new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: muster(128, 128, (c) => { const q = c.createRadialGradient(64, 64, 4, 64, 64, 62); q.addColorStop(0, 'rgba(0,0,0,.5)'); q.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); }, 1, 1) })); kont.rotation.x = -Math.PI / 2; kont.position.set(0, .002, .02); S.add(kont);
   const haut = new T.MeshStandardMaterial({ color: '#ddd6cc', roughness: .55 }), geo = koerperNetz(), schnitt = new T.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(-9), 1), leib = new T.Mesh(geo, haut); geo.setAttribute('schnitt', schnitt);
-  haut.onBeforeCompile = (s) => { s.vertexShader = 'attribute float schnitt; varying float vSchnitt;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSchnitt = schnitt;'); s.fragmentShader = 'varying float vSchnitt;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nif (vSchnitt > 0.) discard;'); };
+  haut.onBeforeCompile = schnittShader;
   leib.castShadow = leib.receiveShadow = true; figur.add(leib); const voll = geo.index.array.slice();
   // Arme folgen den Ärmeln: Je nach Foto hängen sie steiler oder flacher. Kleine Abweichungen bleiben unverändert.
   const ruhe = geo.attributes.position.array.slice(), ruheN = geo.attributes.normal.array.slice(), istArm = geo.userData.arm; let armStand = '0,0';
@@ -221,17 +233,24 @@ export async function avatarStarten(leinwand) {
   const plaetze = {};
   let buehne = { cx: .5, cy: .5, h: .8 }, W = 1, H = 1, drehZiel = null, tempo = 0, schmutz = true, sichtbar = false, sprung = 1; const ruhig = matchMedia('(prefers-reduced-motion: reduce)');
   function anziehen(teile) {
-    for (const k of ['oben', 'unten', 'schuhe', 'kopf']) { const neu = teile[k] || null; if (plaetze[k] === neu) continue; if (plaetze[k]) figur.remove(plaetze[k]); if (neu) figur.add(neu); plaetze[k] = neu; }
-    const o = plaetze.oben, u = plaetze.unten, fu = plaetze.schuhe; if (u) for (const m of u.children) m.material.clippingPlanes = o ? [new T.Plane(new T.Vector3(0, -1, 0), o.userData.saum + .03)] : null;
-    armeStellen(o?.userData.arme);
-    const p = geo.attributes.position, weg = new Uint8Array(p.count), kl = o?.userData, hl = u?.userData, laenge = [0, 1].map((s) => { const e = kl?.arme?.[s]; return e ? Math.hypot((s ? 400 - e[0] : e[0]) - SCHULTER[0], e[1] - SCHULTER[1]) - 12 : 0; });
+    for (const k of ['unten', 'schuhe', 'kopf']) { const neu = teile[k] || null; if (plaetze[k] === neu) continue; if (plaetze[k]) figur.remove(plaetze[k]); if (neu) figur.add(neu); plaetze[k] = neu; }
+    // Oberkörper: beliebig viele Schichten, innerste zuerst
+    const o = [teile.oben || []].flat(); for (const g of plaetze.oben || []) if (!o.includes(g)) figur.remove(g); for (const g of o) if (g.parent !== figur) figur.add(g); plaetze.oben = o;
+    const u = plaetze.unten, fu = plaetze.schuhe, ks = o.map((g) => g.userData), zu = ks.filter((k) => !k.offen); if (u) for (const m of u.children) m.material.clippingPlanes = zu.length ? [new T.Plane(new T.Vector3(0, -1, 0), Math.min(...zu.map((k) => k.saum)) + .03)] : null;
+    // Was unter äusseren Schichten steckt, wird weggeschnitten, damit nichts durchsticht
+    for (const [g, drueber] of [...o.map((g, i) => [g, ks.slice(i + 1)]), ...(u ? [[u, ks]] : [])]) for (const m of g.children) {
+      const s = m.geometry.attributes.schnitt; if (!s || (!drueber.length && !m.userData.beschnitten)) continue; m.userData.beschnitten = drueber.length > 0; const p = m.geometry.attributes.position, arm = m.geometry.userData.arm;
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i) / U + 200, y = 736 - p.getY(i) / U, z = p.getZ(i); let q = -9; for (const k of drueber) q = Math.max(q, k.deckung(x, y, z, arm[i])); s.setX(i, Math.min(9, q)); } s.needsUpdate = true;
+    }
+    armeStellen([...ks].sort((a, b) => b.laenge - a.laenge)[0]?.arme);
+    const p = geo.attributes.position, weg = new Uint8Array(p.count), hl = u?.userData;
     for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i) / U + 200, y = 736 - p.getY(i) / U, quer = Math.abs(x - 200);
+      const x = p.getX(i) / U + 200, y = 736 - p.getY(i) / U;
       // Was sicher im Kleid steckt, wird ausgeblendet: Rumpf neben dem Ausschnitt, Arm im Ärmel, Beine in der Hose.
       // schnitt > 0 heisst «steckt im Kleid»; der Übergang wird im Bild genau an der Kante geschnitten.
-      let q = -9; if (istArm[i] < .5) { if (kl) q = Math.max(q, Math.min(y - 88, kl.bis - 8 - y, quer - 33)); if (hl) q = Math.max(q, Math.min(y - hl.von(x) - 4, hl.bis - 3 - y)); } else if (kl) q = laenge[x < 200 ? 0 : 1] - Math.hypot(quer - 200 + SCHULTER[0], y - SCHULTER[1]);
+      let q = -9; for (const k of ks) q = Math.max(q, k.deckung(x, y, p.getZ(i), istArm[i] >= .5)); if (hl && istArm[i] < .5) q = Math.max(q, Math.min(y - hl.von(x) - 4, hl.bis - 3 - y));
       if (fu) q = Math.max(q, y - 702); schnitt.setX(i, Math.max(-9, Math.min(9, q)));
-      if (q > 0 || kl?.deckt(x, y) || hl?.deckt(x, y)) weg[i] = 1;
+      if (q > 0 || ks.some((k) => k.deckt(x, y)) || hl?.deckt(x, y)) weg[i] = 1;
     }
     const ix = []; for (let i = 0; i < voll.length; i += 3) if (!(weg[voll[i]] && weg[voll[i + 1]] && weg[voll[i + 2]])) ix.push(voll[i], voll[i + 1], voll[i + 2]); geo.setIndex(ix); schnitt.needsUpdate = true; schmutz = true;
   }
@@ -249,14 +268,14 @@ export async function avatarStarten(leinwand) {
   return {
     anziehen(t, wippen) { anziehen(t); if (wippen && !ruhig.matches) sprung = 0; },
     buehne(w, h, b) { if (w !== W || h !== H) { W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.setSize(w, h, false); } buehne = b; schmutz = true; },
-    traegt: (g) => Object.values(plaetze).includes(g),
+    traegt: (g) => Object.values(plaetze).flat().includes(g),
     zeigen(v) { sichtbar = v; leinwand.style.visibility = v ? 'visible' : 'hidden'; schmutz = true; },
     stil({ licht, hautton, schatten, wurf = .2 }) { boden.material.opacity = wurf; hemi.intensity = licht[0]; haupt.intensity = licht[1]; kante.intensity = licht[2]; R.toneMappingExposure = licht[3]; haut.color.set(hautton); kont.material.opacity = schatten; schmutz = true; },
     drehen(dx) { drehZiel = null; tempo = dx; figur.rotation.y += dx; schmutz = true; }, halten() { tempo = 0; drehZiel = null; }, stoss(d) { drehZiel = (drehZiel ?? figur.rotation.y) + d; },
     wenden() { tempo = 0; const n = Math.round(figur.rotation.y / Math.PI); drehZiel = (n + 1) * Math.PI; }, istHinten: halb, winkel(w) { drehZiel = null; tempo = 0; figur.rotation.y = w; schmutz = true; },
     // Vorschaubild mit derselben Grafikfläche rechnen, danach den Zustand zurücksetzen
     bild(teile, w, h, b, w0 = -.35) {
-      const alt = { ...plaetze }, r = figur.rotation.y, pr = R.getPixelRatio(); anziehen(teile); if (!teile.oben && !teile.unten) leib.visible = false; boden.visible = false; kont.visible = !!teile.unten; figur.rotation.y = w0; figur.scale.set(1, 1, 1);
+      const alt = { ...plaetze }, r = figur.rotation.y, pr = R.getPixelRatio(); anziehen(teile); if (![teile.oben || []].flat().length && !teile.unten) leib.visible = false; boden.visible = false; kont.visible = !!teile.unten; figur.rotation.y = w0; figur.scale.set(1, 1, 1);
       R.setPixelRatio(1); R.setSize(w, h, false); kamera(w, h, b); R.render(S, K); const c = canvas2d(w, h); c.getContext('2d').drawImage(leinwand, 0, 0);
       leib.visible = kont.visible = true; boden.visible = true; figur.rotation.y = r; anziehen(alt); R.setPixelRatio(pr); R.setSize(W, H, false); schmutz = true; return c.toDataURL('image/png');
     },
