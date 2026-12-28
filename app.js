@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=12';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=12';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=12';
-import * as drive from './drive.js?v=12';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=13';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=13';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=13';
+import * as drive from './drive.js?v=13';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -20,8 +20,8 @@ const TABS = [['anziehen', 'Anziehen'], ['outfits', 'Outfits'], ['schrank', 'Sch
 const ZONEN = ['kopf', 'oben', 'unten', 'schuhe'], STELLEN = [['oben', 'Oberkörper'], ['unten', 'Beine'], ['schuhe', 'Füsse'], ['kopf', 'Kopf']], STELLE = Object.fromEntries(STELLEN);
 const KATS0 = [['T-Shirts', 'oben'], ['Pullover', 'oben'], ['Hosen', 'unten'], ['Schuhe', 'schuhe'], ['Caps', 'kopf']], PLATZ0 = Object.fromEntries(KATS0);
 const EINZAHL = { 'T-Shirts': 'T-Shirt', Pullover: 'Pullover', Hosen: 'Hose', Schuhe: 'Schuhe', Caps: 'Cap' }, ANLAESSE = ['Alltag', 'Arbeit', 'Elegant', 'Ausgang', 'Sport'];
-// Farben für Anlässe, alle dunkel genug für weisse Schrift
-const FARBTOENE = { blau: ['Blau', '#2563eb'], tuerkis: ['Türkis', '#0e7490'], gruen: ['Grün', '#15803d'], oliv: ['Oliv', '#4d7c0f'], orange: ['Orange', '#c2410c'], rot: ['Rot', '#b91c1c'], pink: ['Pink', '#be185d'], violett: ['Violett', '#7c3aed'], braun: ['Braun', '#854d0e'], grau: ['Grau', '#475569'] };
+// Farben für Anlässe. Mit 1 am Schluss ist die Schrift darauf dunkel, sonst weiss (Kontrast überall mindestens 4,5)
+const FARBTOENE = { rot: ['Rot', '#dc2626'], orange: ['Orange', '#f97316', 1], gelb: ['Gelb', '#facc15', 1], hellgruen: ['Hellgrün', '#86efac', 1], gruen: ['Grün', '#15803d'], oliv: ['Oliv', '#4d7c0f'], tuerkis: ['Türkis', '#2dd4bf', 1], petrol: ['Petrol', '#0e7490'], hellblau: ['Hellblau', '#7dd3fc', 1], blau: ['Blau', '#2563eb'], dunkelblau: ['Dunkelblau', '#1e3a8a'], violett: ['Violett', '#7c3aed'], flieder: ['Flieder', '#c4b5fd', 1], pink: ['Pink', '#be185d'], rosa: ['Rosa', '#f9a8d4', 1], beige: ['Beige', '#e0c9a6', 1], braun: ['Braun', '#854d0e'], hellgrau: ['Hellgrau', '#cbd5e1', 1], grau: ['Grau', '#475569'], schwarz: ['Schwarz', '#0f172a'] };
 const LEER = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const LICHT = { licht: [1.5, 1.9, 2.4, 1], hautton: '#cdc4b8', schatten: .9 };
 
@@ -66,7 +66,7 @@ const gleich = (x, y) => { const a = sauber(x), b = sauber(y); return Object.key
 const nachOrd = (a, b) => a.ord - b.ord || a.t - b.t || (a.name < b.name ? -1 : 1), liste = (k, auch) => Object.entries(daten[k]).filter(([id, x]) => !x.weg || auch?.has(id)).map(([id, x]) => ({ ...x, id })).sort(nachOrd);
 const anlaesse = () => liste('anl'), kats = () => liste('kats', new Set(eintraege('teile').map((t) => t.kat)));
 const platz = (k) => daten.kats[k]?.platz || 'oben', katName = (k) => daten.kats[k]?.name || k, tagsVon = (x) => anlaesse().filter((a) => x.tags.includes(a.id));
-const farbStil = (a) => a.farbe ? ` style="--f:${FARBTOENE[a.farbe][1]}"` : '', farbKl = (a) => a.farbe ? ' farbig' : '';
+const farbStil = (a) => a.farbe ? ` style="--f:${FARBTOENE[a.farbe][1]}${FARBTOENE[a.farbe][2] ? ';--ft:var(--ink)' : ''}"` : '', farbKl = (a) => a.farbe ? ' farbig' : '';
 const katFuer = (k) => { const l = kats(); return (l.find((x) => x.id === k) || l.find((x) => x.platz === PLATZ0[k]) || l[0]).id; }, einzahl = (k) => EINZAHL[katName(k)] || katName(k);
 // Fotos, die noch zu keinem Teil gehören, als Vorschläge aus Vorder- und Rückseite
 const freieFotos = () => { const weg = new Set(eintraege('teile').flatMap((t) => [t.vorne, t.hinten])); return [...fotos.values()].filter((f) => f.form && !weg.has(f.id)); };
@@ -322,15 +322,15 @@ function zeigeBlatt() {
 // ── App-Version wie in FitTrack ──
 // Die laufende Version steht als ?v= an app.js, die neueste in der index.html auf GitHub. Beim Aktualisieren werden zuerst
 // alle neuen Dateien am Zwischenspeicher vorbei geholt, dann startet die App neu. Ohne Netz bleibt alles, wie es ist.
-const VERSION = Number(new URL(import.meta.url).searchParams.get('v')) || 0; let versionStand = 'Lädt den neuesten Stand von GitHub', laedt = false;
+const VERSION = Number(new URL(import.meta.url).searchParams.get('v')) || 0; let versionStand = '', laedt = false;
 const versionZeigen = (text, l = false) => { versionStand = text; laedt = l; const s = $('#vstand'), b = $('.vknopf'); if (s) s.textContent = text; if (b) { b.disabled = l; b.classList.toggle('dreht', l); } };
 const holeNeu = async (u, cache) => { const r = await fetch(u, { cache, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('Status ' + r.status); return r.text(); };
 const neuesteVersion = async () => { const n = Number(/app\.js\?v=(\d+)/.exec(await holeNeu('./index.html?neu=' + Date.now(), 'no-store'))?.[1]); if (!n) throw new Error('Keine Version gefunden'); return n; };
-async function versionPruefen() { if (laedt) return; try { const n = await neuesteVersion(); if (!laedt) versionZeigen(n > VERSION ? `Version ${n} ist verfügbar` : 'Du hast die neueste Version'); } catch { /* ohne Netz keine Meldung */ } }
+async function versionPruefen() { if (laedt) return; try { const n = await neuesteVersion(); if (!laedt) versionZeigen(n > VERSION ? `Version ${n} ist verfügbar` : ''); } catch { /* ohne Netz keine Meldung */ } }
 async function aktualisieren() {
   if (laedt) return; versionZeigen('Neuester Stand wird geladen …', true);
   try {
-    const n = await neuesteVersion(); if (n <= VERSION) { versionZeigen('Du hast die neueste Version'); return melde('Du hast schon die neueste Version'); }
+    const n = await neuesteVersion(); if (n <= VERSION) { versionZeigen(''); return melde('Du hast schon die neueste Version'); }
     await Promise.all(['app.js', 'avatar.js', 'foto.js', 'speicher.js', 'drive.js', 'style.css'].map((d) => holeNeu(`./${d}?v=${n}`, 'reload')));
     await Promise.all(['./', './index.html', './manifest.json'].map((d) => holeNeu(d, 'reload')));
     try { sessionStorage.setItem('ks_update', n); } catch { /* dann ohne Rückmeldung */ }
@@ -340,7 +340,7 @@ async function aktualisieren() {
 // Nach dem Neustart zurück in die Einstellungen und das Ergebnis zeigen
 function updateErgebnis() {
   let n = 0; try { n = Number(sessionStorage.getItem('ks_update')); sessionStorage.removeItem('ks_update'); } catch { /* egal */ } if (!n) return;
-  const da = VERSION >= n; versionStand = da ? 'Du hast die neueste Version' : `Version ${n} ist verfügbar`; TUN.tab('schrank'); einstOffen = true; zeichnen(); einstZeigen(); $('.escroll').scrollTop = 1e5;
+  const da = VERSION >= n; versionStand = da ? '' : `Version ${n} ist verfügbar`; TUN.tab('schrank'); einstOffen = true; zeichnen(); einstZeigen(); $('.escroll').scrollTop = 0;
   melde(da ? `Aktualisiert auf Version ${VERSION}` : 'Die neue Version ist noch nicht angekommen. Versuche es in ein paar Minuten nochmals.');
 }
 
@@ -351,10 +351,10 @@ function einstZeigen() {
   const palette = (x) => `<div class="palette" role="group" aria-label="Farbe für ${esc(x.name)}">${[['', ['Keine Farbe', '']], ...Object.entries(FARBTOENE)].map(([n, [wort, f]]) => B('efwahl', n + ':' + x.id, '', 'ton' + (f ? '' : ' ohne'), `aria-label="${wort}" title="${wort}" ${P((x.farbe || '') === n)}${f ? ` style="--f:${f}"` : ''}`)).join('')}</div>`;
   const zeile = (k, x, i, unter) => `<div class="ezeile">${k === 'anl' ? B('efarbe', x.id, '<i></i>', 'farbknopf' + farbKl(x), `aria-label="Farbe für ${esc(x.name)}" aria-expanded="${farbeOffen === x.id}"${farbStil(x)}`) : ''}<label><input class="${farbKl(x)}"${farbStil(x)} data-k="${k}" data-id="${esc(x.id)}" value="${esc(x.name)}" maxlength="40" aria-label="Name" autocomplete="off" enterkeyhint="done"><small>${esc(unter)}</small></label>${sicher === k + ':' + x.id ? B('eweg', k + ':' + x.id, 'Löschen', 'rot') : `${i ? B('ehoch', k + ':' + x.id, I.hoch, 'eknopf', `aria-label="${esc(x.name)} nach oben"`) : ''}${B('eweg', k + ':' + x.id, I.korb, 'eknopf', `aria-label="${esc(x.name)} löschen"`)}`}</div>${k === 'anl' && farbeOffen === x.id ? palette(x) : ''}`;
   const neu = (k, wort) => `<form class="ezeile" data-neu="${k}"><input id="neu-${k}" placeholder="${wort}" aria-label="${wort}" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="haupt">Hinzufügen</button></form>`;
-  fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header><p>Tippe auf einen Namen, um ihn zu ändern, oder auf den Kreis, um dem Anlass eine Farbe zu geben.</p>
+  fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header>
+    <div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small></label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div>
     <h3>Anlässe</h3><div class="ekarte">${liste('anl').map((x, i) => zeile('anl', x, i, [zahl(T0.filter((t) => t.tags.includes(x.id)).length, 'Teil', 'Teile'), zahl(O0.filter((o) => o.tags.includes(x.id)).length, 'Outfit', 'Outfits')].filter(Boolean).join(', ') || 'Noch nicht verwendet')).join('')}${neu('anl', 'Neuer Anlass')}</div>
-    <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div>
-    <h3>App</h3><div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small>${leisteArt ? `<small>${leisteArt}</small>` : ''}</label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div></div>`);
+    <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div></div>`);
 }
 const trenne = (v) => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; }, vergeben = (k, name, ausser) => (k === 'kats' ? kats() : liste(k)).some((x) => x.id !== ausser && x.name.toLowerCase() === name.toLowerCase());
 function neuerEintrag(k, name) { const id = k[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); merke(k, id, { name: name.slice(0, 40), ord: Math.max(-1, ...liste(k).map((x) => x.ord)) + 1, ...(k === 'kats' && { platz: neueStelle }) }); return id; }
@@ -424,10 +424,10 @@ addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.c
 //  durchsichtig: Verlauf bis ganz oben wie in FitTrack. iOS startet dabei zu kurz und wächst dank der Höhe in style.css innert 1 s. Bleibt es zu kurz (WebKit 313800): .streifen
 //  fest: Balken in der Seitenfarbe beim Start (WebKit 301994): .festbalken
 // Der Rand bleibt in beiden Fällen in der Startfarbe RAND stehen, die Tabs laufen dort als neutraler Schatten hinein. #app nie verlängern.
-const RAND = '#0b1118'; let leisteArt = '';
+const RAND = '#0b1118';
 function hoehe() {
   const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, voll = Math.max(screen.width, screen.height), hoch = innerHeight > innerWidth, app0 = !!navigator.standalone && hoch;
-  const fest = app0 && oben < 1, fehlt = voll - innerHeight, streifen = app0 && oben > 20 && fehlt > 1 && fehlt < 120 && performance.now() > 2500; leisteArt = !app0 ? '' : `Statusleiste ${fest ? 'fest' : 'durchsichtig'} (${innerHeight} von ${voll}, oben ${Math.round(oben)})`;
+  const fest = app0 && oben < 1, fehlt = voll - innerHeight, streifen = app0 && oben > 20 && fehlt > 1 && fehlt < 120 && performance.now() > 2500;
   const alt = app.className; for (const e of [document.documentElement, app]) { e.classList.toggle('festbalken', fest); e.classList.toggle('streifen', streifen); } if (app.className !== alt) hintergrund(NR(tab));
 }
 hoehe(); addEventListener('resize', hoehe); setTimeout(hoehe, 2600);
