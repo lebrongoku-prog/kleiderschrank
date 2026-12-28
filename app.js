@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=23';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=23';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=23';
-import * as drive from './drive.js?v=23';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=24';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=24';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=24';
+import * as drive from './drive.js?v=24';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -401,11 +401,12 @@ function zeigeBlatt() {
   blatt.classList.toggle('an', !!form); blatt.classList.toggle('mitgross', form?.art === 'teil'); if (!form) { blatt.innerHTML = ''; return; }
   const zu = B('zu', '', I.zu, 'rund', 'aria-label="Schliessen"'); let h;
   if (form.art === 'teil') {
-    const t = form.t, frei = freieFotos().filter((f) => f.id !== t.vorne && f.id !== t.hinten);
+    const t = form.t, frei = [...freieFotos(), fotos.get(form.alt?.hinten), fotos.get(form.alt?.vorne)].filter(Boolean).filter((f) => f.id !== t.vorne && f.id !== t.hinten);
     h = `<input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
       <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${platz(t.kat) === 'oben' ? `<h3>Vorderseite</h3><div class="chips">${[['', 'Bleibt zu'], ['foto', 'Offen fotografiert'], ['mitte', 'Zu, lässt sich öffnen']].map(([v, n]) => B('foffen', v, n, 'chip', P((t.offen?.art || '') === v))).join('')}${t.offen?.art === 'foto' ? B('oeffnung', '', 'Öffnung anpassen', 'chip') : ''}</div>` : ''}${tagWahl((x) => t.tags.includes(x), 'ftag')}<h3>Jahreszeiten</h3>${chips(ZEITEN, (x) => !!t.zeiten?.includes(x), 'fzeit')}${form.id ? tageListe(teilTage(form.id)) : ''}
       ${t.hinten ? `<h3>Fotos</h3><div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
-      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben loeschrot') + B('anzieh', form.id, traegt(form.id) ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
+      ${form.id && !traegt(form.id) ? B('anzieh', form.id, 'Anziehen', 'neben') : ''}
+      <div class="knoepfe fest">${!form.id ? B('aufnehmen', '', 'In den Schrank', 'haupt') : form.sicher ? B('behalten', '', 'Nicht löschen', 'neben') + B('loesen', '', 'Wirklich löschen', 'neben loeschrot') : B('loesen', '', 'Löschen', 'neben loeschrot') + B('abbrechen', '', 'Abbrechen', 'neben') + B('tsichern', '', 'Speichern', 'haupt')}</div>`;
   } else if (form.art === 'filter') {
     const b = form.tab, f = filter[b], n = (b === 'schrank' ? teile() : outfits()).filter((x) => ok(x, b)).length, was = b === 'schrank' ? (n === 1 ? 'Teil' : 'Teile') : n === 1 ? 'Outfit' : 'Outfits';
     h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}${b === 'schrank' ? `<h3>Jahreszeiten</h3>${chips(ZEITEN, (x) => f.zeit.includes(x), 'fzeiten')}` : ''}<h3>Sortieren</h3><div class="chips">${SORTEN.map(([v, n]) => B('sorte', v, n, 'chip', P((sorte[b] || '') === v))).join('')}</div><div class="knoepfe">${anzahl(b) || sorte[b] ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
@@ -413,7 +414,7 @@ function zeigeBlatt() {
     const l = schichten(an).reverse(), auf = aufListe(an), mehr = teile().filter((t) => platz(t.kat) === 'oben' && !l.includes(t.id));
     h = `<div class="btitel"><h2>Schichten</h2>${zu}</div>${l.length ? `<div class="schichten">${l.length > 1 ? '<span>Aussen</span>' : ''}${l.map((id, i) => { const t = T(id); return `<div class="kzeile"><img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b>${klappbar(id) ? B('sauf', id, auf.includes(id) ? 'Offen' : 'Zu', 'tagpille', `aria-label="${esc(t.name)} ${auf.includes(id) ? 'schliessen' : 'öffnen'}"`) : ''}</div>${i ? B('shoch', id, I.hoch, 'eknopf', `aria-label="${esc(t.name)} weiter nach aussen"`) : ''}${i < l.length - 1 ? B('srunter', id, I.runter, 'eknopf', `aria-label="${esc(t.name)} weiter nach innen"`) : ''}${B('sweg', id, I.zu, 'eknopf', `aria-label="${esc(t.name)} ausziehen"`)}</div>`; }).join('')}${l.length > 1 ? '<span>Innen</span>' : ''}</div>` : '<p>Der Avatar trägt nichts am Oberkörper.</p>'}${mehr.length && l.length < OBEN.length ? `<h3>Zusätzlich anziehen</h3><div class="reihe wahlreihe">${mehr.map((t) => B('sdazu', t.id, `<img src="${bildVon(t)}" alt="${esc(t.name)}">`)).join('')}</div>` : ''}${B('zu', '', 'Fertig', 'haupt')}`;
   } else if (form.art === 'oeffnung') {
-    h = `<div class="btitel"><h2>Öffnung anpassen</h2>${zu}</div><p>Zieh die Punkte auf die Kanten der Jacke. Der helle Bereich dazwischen wird am Avatar ausgeschnitten.</p><div class="oebox" style="aspect-ratio:${form.b}/${form.h};width:min(100%,${(52 * form.b / form.h).toFixed(1)}vh)"><img src="${form.bild}" alt="" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg>${['l', 'r'].flatMap((s) => [0, 1, 2].map((i) => `<i data-p="${s}${i}"></i>`)).join('')}</div><div class="knoepfe">${B('oeneu', '', 'Neu vorschlagen', 'neben')}${B('zu', '', 'Fertig', 'haupt')}</div>`;
+    h = `<div class="btitel"><h2>Öffnung anpassen</h2>${zu}</div><p>Zieh die Punkte auf die Kanten der Jacke. Der helle Bereich dazwischen wird am Avatar ausgeschnitten.</p><div class="oebox" style="aspect-ratio:${form.b}/${form.h};width:min(100%,${(52 * form.b / form.h).toFixed(1)}vh)"><img src="${form.bild}" alt="" draggable="false"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg>${['l', 'r'].flatMap((s) => [0, 1, 2].map((i) => `<i data-p="${s}${i}"></i>`)).join('')}</div><div class="knoepfe">${B('oeneu', '', 'Neu vorschlagen', 'neben')}${B('oefertig', '', 'Übernehmen', 'haupt')}</div>`;
   } else if (form.art === 'wann') {
     const q = quelle(form.v); h = `<div class="btitel"><h2>Wann getragen?</h2>${zu}</div><p>${esc(q.name || eintragWas({ an: q.an, namen: {} }).join(', '))}</p><div class="chips">${[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = vorTagen(n), da = istGetragen(d, form.v); return B('wtag', d, (da ? I.haken : '') + (n ? n === 1 ? 'Gestern' : tagDatum(d).toLocaleDateString('de-CH', { weekday: 'long' }) : 'Heute'), 'chip tagchip', P(da)); }).join('')}</div><h3>Anderes Datum</h3><div class="knoepfe datumzeile"><input id="wdatum" type="date" aria-label="Datum" max="${heute()}" value="${form.datum || vorTagen(7)}">${B('wdatum', '', 'Eintragen', 'haupt')}</div>`;
   } else if (form.art === 'dazu') {
@@ -431,10 +432,9 @@ function oeZeichnen() {
 async function oeOeffnen() {
   const vor = form, t = form.t; try { const x = await hole('pixel', t.vorne); if (!x) throw new Error('Das Foto fehlt auf diesem Gerät. Bitte mit Google verbinden.'); const c = await alsBild(x); if (form !== vor) return; const v = oeffnungFinden(c), m = fotos.get(t.vorne).form; form = { art: 'oeffnung', vor, bild: c.toDataURL('image/png'), b: c.width, h: c.height, form: m, vorschlag: v, l: [...(t.offen.l || v.l)], r: [...(t.offen.r || v.r)] }; zeigeBlatt(); } catch (e) { melde(e.message); }
 }
-function oeMerken() { const { vor, l, r } = form; vor.t.offen = { art: 'foto', l, r }; const f = form; form = vor; teilMerken(); form = f; }
 { let p = null; const zieh = (e) => { const b = $('.oebox', blatt)?.getBoundingClientRect(); if (!b || form?.art !== 'oeffnung') return; const [s, i] = p; let x = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width - p[2])); x = s === 'l' ? Math.min(x, form.r[i] - .02) : Math.max(x, form.l[i] + .02); form[s][i] = Math.round(x * 1e4) / 1e4; oeZeichnen(); };
   blatt.addEventListener('pointerdown', (e) => { const box = e.isPrimary && e.target.closest('.oebox'); if (!box) return; const b = box.getBoundingClientRect(), hh = HOEHEN(form.form); let best = 60; for (const s of ['l', 'r']) for (const i of [0, 1, 2]) { const d = Math.hypot(e.clientX - b.left - form[s][i] * b.width, e.clientY - b.top - hh[i] * b.height); if (d < best) { best = d; p = [s, i, (e.clientX - b.left) / b.width - form[s][i]]; } } });
-  addEventListener('pointermove', (e) => { if (p && e.isPrimary) zieh(e); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (!p || !e.isPrimary) return; p = null; if (form?.art === 'oeffnung') { oeMerken(); zeichnen(); } }); }
+  addEventListener('pointermove', (e) => { if (p && e.isPrimary) zieh(e); }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, (e) => { if (!p || !e.isPrimary) return; p = null; }); }
 // Gesten im Teil-Blatt: Bild seitlich ziehen oder antippen dreht um, nach unten wischen schliesst. Im Fenster darunter
 // schliesst der Wisch nur, wenn es ganz oben steht, sonst wird normal gescrollt.
 { let g = null, uhrZu; // g: laufende Geste, achse 'x' dreht, 'y' schiebt das Blatt
@@ -450,7 +450,7 @@ function oeMerken() { const { vor, l, r } = form; vor.t.offen = { art: 'foto', l
     if (achse === 'y') {
       if (abbruch || !(dy > 110 || (dy > 30 && vy > .5 && e.timeStamp - lt < 80))) return schiebe(0, true);
       document.activeElement?.blur?.(); schiebe(blatt.clientHeight, true); const f = form; clearTimeout(uhrZu);
-      uhrZu = setTimeout(() => { schiebe(0); if (form === f) { form = null; zeichnen(); zeigeBlatt(); } }, 240); return;
+      uhrZu = setTimeout(() => { schiebe(0); if (form === f) { schliessen(); zeichnen(); zeigeBlatt(); } }, 240); return;
     }
     if (!bild || !form?.t?.hinten) return; if (!abbruch) wendung += !achse ? 180 : achse === 'x' && Math.abs(dx) > 40 ? Math.sign(dx) * 180 : 0; seiteZeigen();
   };
@@ -559,12 +559,18 @@ einst.addEventListener('change', (e) => { const { k, id } = e.target.dataset; if
   einst.addEventListener('touchend', (e) => { if (!zieht) return; zieht = false; if (!quer) { einst.style.transition = ''; return; } const dx = e.changedTouches[0].clientX - x0; ab(dx > innerWidth * .4 || dx / Math.max(1, Date.now() - t0) > .6 ? 'translateX(100%)' : 'translateX(0)'); }, { passive: true });
   einst.addEventListener('touchcancel', () => { if (zieht) { zieht = false; ab('translateX(0)'); } }, { passive: true }); }
 
-// Bestehende Teile werden bei jeder Änderung sofort gespeichert
-function teilMerken() { if (!form?.id || form.art !== 'teil') return; const { id, ...t } = form.t, alt = daten.teile[form.id]; merke('teile', form.id, { ...t, name: t.name.trim() || alt.name }); if (traegt(form.id) && platz(alt.kat) !== platz(t.kat)) { an = sauber(mit(ohne(an, form.id), form.id)); schreibe('ks_an', an); } if (Object.values(an).includes(form.id)) ankleiden(); }
-const umschalten = (l, x) => l.includes(x) ? l.filter((y) => y !== x) : [...l, x], formTags = (f) => { if (form.art === 'teil') { form.t.tags = f(form.t.tags); teilMerken(); } else form.tags = f(form.tags); };
+// Im Teil-Blatt ist form.t ein Entwurf. Gespeichert wird erst mit «Speichern», jedes andere Schliessen verwirft ihn.
+function teilSpeichern() {
+  const { id, ...t } = form.t, alt = daten.teile[form.id]; merke('teile', form.id, { ...t, name: t.name.trim() || alt.name });
+  if (traegt(form.id)) { if (platz(alt.kat) !== platz(t.kat)) an = mit(ohne(an, form.id), form.id); an = sauber(an); schreibe('ks_an', an); ankleiden(); }
+}
+const teilStand = (t) => JSON.stringify([t.name.trim(), t.kat, t.vorne, t.hinten || null, [...t.tags].sort(), [...(t.zeiten || [])].sort(), t.sitz, t.offen?.art || '', t.offen?.l || 0, t.offen?.r || 0]), geaendert = (f) => f?.art === 'teil' && !!f.id && teilStand(f.t) !== teilStand(f.alt);
+// Schliessen über X, Wisch, Hintergrund oder Escape: Der Entwurf lässt sich noch kurz zurückholen
+function schliessen() { const f = form; if (f?.art === 'oeffnung') { form = f.vor; return; } form = null; if (geaendert(f)) melde('Nicht gespeichert', () => { form = f; }, 'Weiter bearbeiten'); }
+const umschalten = (l, x) => l.includes(x) ? l.filter((y) => y !== x) : [...l, x], formTags = (f) => { if (form.art === 'teil') form.t.tags = f(form.t.tags); else form.tags = f(form.tags); };
 function aufnehmen(t) { const id = 't' + [t.vorne, t.hinten].filter(Boolean).sort()[0]; merke('teile', id, { ...t, name: t.name.trim() || einzahl(t.kat), neu: Date.now() }); const z = platz(t.kat); if (z === 'oben' ? !schichten(an).length : !T(an[z])) an = mit(an, id); schreibe('ks_an', an); return id; }
 const schieben = (id, d) => { const l = schichten(an), i = l.indexOf(id), j = i + d; if (i < 0 || !l[j]) return; [l[i], l[j]] = [l[j], l[i]]; tragen(mitSchichten(an, l)); };
-const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'teil', id, t: structuredClone(T(id)) }; };
+const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'teil', id, t: structuredClone(T(id)), alt: T(id) }; };
 const TUN = {
   tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; },
   filter(v) { form = { art: 'filter', tab: v }; }, fkats(v) { const f = filter[form.tab]; f.kats = umschalten(f.kats, v); }, fanl(v) { const f = filter[form.tab]; f.anl = umschalten(f.anl, v); }, fzeiten(v) { const f = filter[form.tab]; f.zeit = umschalten(f.zeit, v); }, fleer(v) { filter[v] = { anl: [], kats: [], zeit: [] }; if (form) { sorte = { ...sorte, [v]: '' }; schreibe('ks_sorte', sorte); } },
@@ -575,7 +581,7 @@ const TUN = {
   heute(v) { eintragen(heute(), v, true); }, wann(v) { form = { art: 'wann', v, vor: form }; }, wtag(v) { eintragen(v, form.v); }, wdatum() { const d = $('#wdatum').value; if (!d) return melde('Wähle zuerst ein Datum'); if (istGetragen(d, form.v)) return melde('An diesem Tag schon eingetragen'); eintragen(d, form.v); if (d <= heute()) form = form.vor || null; },
   sorte(v) { sorte = { ...sorte, [form.tab]: v }; schreibe('ks_sorte', sorte); },
   kart(v) { kArt(v); }, kblatt(v) { kBlatt(Number(v)); }, kheute() { kal.tag = heute(); }, kmonat(v) { kMonat(v); kArt('monat'); },
-  ktag(v) { form = null; kal.tag = v; if (kal.art !== 'monat') kArt('monat'); if (tab !== 'kalender') TUN.tab('kalender'); },
+  ktag(v) { schliessen(); kal.tag = v; if (kal.art !== 'monat') kArt('monat'); if (tab !== 'kalender') TUN.tab('kalender'); },
   kweg(v) { austragen(v); }, kdazu(v) { form = { art: 'dazu', tag: v }; }, dazu(v) { eintragen(form.tag, v); form = null; },
   einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; versionPruefen(); }, aktualisieren() { aktualisieren(); }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
   efarbe(v) { farbeOffen = farbeOffen === v ? '' : v; einstZeigen(); }, efwahl(v) { const [n, id] = trenne(v), { farbe: _, ...x } = daten.anl[id]; merke('anl', id, n ? { ...x, farbe: n } : x); farbeOffen = ''; einstZeigen(); },
@@ -590,21 +596,22 @@ const TUN = {
   tragen(v) { tragen(traegt(v) ? ohne(an, v) : mit(an, v)); }, leer(v) { let x = an; for (const t of kleiderVon(an)) if (t.kat === v) x = ohne(x, t.id); tragen(x); },
   schichten() { form = { art: 'schichten' }; }, sweg(v) { tragen(ohne(an, v)); }, shoch(v) { schieben(v, 1); }, srunter(v) { schieben(v, -1); }, sdazu(v) { tragen(mitSchichten(an, [...schichten(an), v])); },
   sauf(v) { tragen({ ...an, auf: umschalten(aufListe(an), v).join() }); },
-  foffen(v) { const { offen, ...t } = form.t; form.t = v ? { ...t, offen: offen?.art === v ? offen : { art: v } } : t; teilMerken(); }, oeffnung() { oeOeffnen(); }, oeneu() { form.l = [...form.vorschlag.l]; form.r = [...form.vorschlag.r]; oeMerken(); },
+  foffen(v) { const { offen, ...t } = form.t; form.t = v ? { ...t, offen: offen?.art === v ? offen : { art: v } } : t; }, oeffnung() { oeOeffnen(); }, oeneu() { form.l = [...form.vorschlag.l]; form.r = [...form.vorschlag.r]; }, oefertig() { const { vor, l, r } = form; vor.t.offen = { art: 'foto', l, r }; form = vor; },
   outfit(v) { tragen(daten.outfits[v].an); if (!breit) { kat = 'Outfits'; fahre('anziehen'); } },
   vorher() { let x; do x = verlauf.pop(); while (x && !anders(x)); schreibe('ks_verlauf', verlauf); if (x) { an = sauber(x); schreibe('ks_an', an); ankleiden(true); } }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); },
   wolke() { if (drive.verbunden()) { allesHolen(true); return; } drive.anmelden().then(() => { zeichnen(); allesHolen(true); }, stoerung); },
   neu(v) { const p = vorschlaege().find(([a]) => a.id === v); if (p) form = { art: 'teil', t: entwurf(p) }; },
   alleNeu() { const l = [...vorschlaege()]; for (const p of l) aufnehmen(entwurf(p)); ankleiden(true); melde(l.length + ' Teile sind im Schrank'); },
   aufnehmen() { const t = form.t; aufnehmen(t); form = null; ankleiden(true); melde('«' + (t.name.trim() || einzahl(t.kat)) + '» ist im Schrank'); },
-  teil(v) { zuTeil(v); }, zu() { form = form.vor || null; },
-  tausch() { [form.t.vorne, form.t.hinten] = [form.t.hinten, form.t.vorne]; teilMerken(); }, hinten(v) { form.t.hinten = v || null; teilMerken(); },
+  teil(v) { zuTeil(v); }, zu() { if (form.vor) form = form.vor; else schliessen(); }, abbrechen() { form = null; }, behalten() { form.sicher = false; },
+  tsichern() { teilSpeichern(); const n = daten.teile[form.id].name; form = null; melde('«' + n + '» gespeichert'); },
+  tausch() { [form.t.vorne, form.t.hinten] = [form.t.hinten, form.t.vorne]; }, hinten(v) { form.t.hinten = v || null; },
   seite(v) { const h = Math.abs(Math.round(wendung / 180)) % 2 === 1; if ((v === 'hinten') !== h) wendung += h ? -180 : 180; },
   loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id, vor = daten.teile[id], anVor = an, { vorne, hinten } = vor; merke('teile', id, { weg: true, vorne, hinten }); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null;
     melde('«' + vor.name + '» gelöscht', () => { merke('teile', id, vor); an = anVor; schreibe('ks_an', an); ankleiden(); zeichnen(); }); },
   speichern() { const j = jetzt(); if (j) return melde('Schon gespeichert als «' + j.name + '»'); form = { art: 'outfit', name: '', tags: [] }; },
-  fkat(v) { const war = istJacke(form.t.kat); form.t.kat = v; if (istJacke(v) && !war && !form.t.offen) form.t.offen = { art: 'foto' }; else if (!istJacke(v) && war && form.t.offen?.art === 'foto' && !form.t.offen.l) delete form.t.offen; teilMerken(); }, ftag(v) { formTags((l) => umschalten(l, v)); }, fzeit(v) { form.t.zeiten = umschalten(form.t.zeiten || [], v); teilMerken(); },
-  anzieh(v) { if (!traegt(v)) { tragen(mit(an, v)); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
+  fkat(v) { const war = istJacke(form.t.kat); form.t.kat = v; if (istJacke(v) && !war && !form.t.offen) form.t.offen = { art: 'foto' }; else if (!istJacke(v) && war && form.t.offen?.art === 'foto' && !form.t.offen.l) delete form.t.offen; }, ftag(v) { formTags((l) => umschalten(l, v)); }, fzeit(v) { form.t.zeiten = umschalten(form.t.zeiten || [], v); },
+  anzieh(v) { if (!traegt(v)) { tragen(mit(an, v)); if (geaendert(form)) return melde('Angezogen. Deine Änderungen sind noch nicht gespeichert'); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
   aendern(v) { const o = daten.outfits[v]; $('#hinweis').classList.remove('an'); form = { art: 'outfit', id: v, name: o.name, tags: o.tags }; },
   loeschen(v) { if (!form.sicher) { form.sicher = true; return; } daten.outfits[v] = { t: daten.outfits[v].t }; merke('outfits', v, { weg: true }); form = null; melde('Outfit gelöscht'); },
   sichern() {
@@ -614,15 +621,15 @@ const TUN = {
     form = null; melde('«' + name + '» gespeichert');
   },
 };
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { schliessen(); zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
 function aufleuchten(a, v) { if (['kat', 'seite', 'tab', 'vseite', 'vart', 'ktag', 'kmonat'].includes(a)) return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
-document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'wdatum') form.datum = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
+document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'wdatum') form.datum = e.target.value; if (e.target.id === 'tname') form.t.name = e.target.value; });
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const k = e.target.dataset.neu, feld = k && $('#neu-' + k), name = feld?.value.trim(); if (!k) return; if (!name) return feld.focus();
   if (vergeben(k, name)) return melde('«' + name + '» gibt es schon'); neuerEintrag(k, name); feld.value = ''; feld.blur(); einstZeigen(); zeichnen(); melde('«' + name + '» hinzugefügt');
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } else if (vgl) TUN.vzu(); else if (vWahl) { vWahl = null; zeichnen(); } return; } if (vgl) { if (vgl.art === 'schieber' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) vSchieben(vgl.x + (e.key === 'ArrowLeft' ? -4 : 4)); return; } if (tab === 'kalender' && !form && !einstOffen && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { kBlatt(e.key === 'ArrowLeft' ? -1 : 1); zeichnen(); return; } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { schliessen(); zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } else if (vgl) TUN.vzu(); else if (vWahl) { vWahl = null; zeichnen(); } return; } if (vgl) { if (vgl.art === 'schieber' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) vSchieben(vgl.x + (e.key === 'ArrowLeft' ? -4 : 4)); return; } if (tab === 'kalender' && !form && !einstOffen && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { kBlatt(e.key === 'ArrowLeft' ? -1 : 1); zeichnen(); return; } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
 // «Heute getragen» gedrückt halten (am Laptop Rechtsklick): Tag wählen. Der Klick nach dem Loslassen zählt dann nicht.
 { let uhrLang = 0, war = false, von = null; const auf = (b) => { war = true; TUN.wann(b.dataset.v); zeigeBlatt(); }, stopp = () => clearTimeout(uhrLang);
   document.addEventListener('pointerdown', (e) => { war = false; stopp(); const b = e.target.closest('[data-a=heute]'); if (!b || e.button) return; von = [e.clientX, e.clientY]; uhrLang = setTimeout(() => auf(b), 500); }, true);
