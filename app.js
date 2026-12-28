@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=5';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=5';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=5';
-import * as drive from './drive.js?v=5';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=6';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=6';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=6';
+import * as drive from './drive.js?v=6';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -13,7 +13,7 @@ const I = {
   filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), links: svg('<path d="m15 5-7 7 7 7"/>'), hoch: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), korb: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   rad: svg('<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.500 2.500 1.600.700 2.100-1.400 2.400 2.400-1.400 2.100.700 1.600 2.500.500v3.400l-2.500.500-.700 1.600 1.400 2.100-2.400 2.400-2.100-1.400-1.600.700-.500 2.500h-3.400l-.500-2.500-1.600-.700-2.100 1.400-2.400-2.400 1.400-2.100-.700-1.600-2.500-.500v-3.400l2.500-.500.700-1.600-1.400-2.100 2.400-2.400 2.100 1.400 1.600-.700z" transform="translate(1.200 1.140) scale(.9)"/>'),
   mehr: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'), l: svg('<path d="m15 5-7 7 7 7"/>'), r: svg('<path d="m9 5 7 7-7 7"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), zu: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
-  anziehen: svg('<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 2-2.200 3-4 3S9 6 8 4z"/>'), outfits: svg('<rect x="3" y="4" width="7" height="16" rx="2"/><rect x="14" y="4" width="7" height="16" rx="2"/>'), schrank: svg('<rect x="4" y="3" width="16" height="17" rx="2"/><path d="M12 3v17M9.500 11v2M14.500 11v2M7 20v2M17 20v2"/>'),
+  anziehen: svg('<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 2-2.200 3-4 3S9 6 8 4z"/>'), outfits: svg('<path d="M9.700 6.300a2.300 2.300 0 1 1 3.500 2c-.800.500-1.200.900-1.200 1.700v.600l8.500 5.700c1.200.800.700 2.700-.800 2.700H4.300c-1.500 0-2-1.900-.800-2.700L12 10.600"/>'), schrank: svg('<rect x="4" y="3" width="16" height="17" rx="2"/><path d="M12 3v17M9.500 11v2M14.500 11v2M7 20v2M17 20v2"/>'),
 };
 const TABS = [['anziehen', 'Anziehen'], ['outfits', 'Outfits'], ['schrank', 'Schrank']];
 // Körperstellen sind fest, die Kategorien und Anlässe selbst verwaltet man in den Einstellungen
@@ -49,7 +49,7 @@ function vereinen(a, b) {
 }
 const gleichDaten = (a, b) => { const f = (d) => JSON.stringify(ARTEN.map((k) => Object.entries(d[k]).sort((x, y) => x[0] < y[0] ? -1 : 1).map(([i, x]) => [i, x.t, !!x.weg]))); return f(a) === f(b); };
 let daten = pruefen(lies('ks_daten', {})), offen = lies('ks_offen', false), fotos = new Map();
-let an = lies('ks_an', {}) || {}, verlauf = [];
+let an = lies('ks_an', {}) || {};
 let syncUhr, syncLauf = null, letzterSync = 0, fortschritt = '';
 function merke(k, id, x) { daten[k][id] = { ...x, t: Math.max(Date.now(), (daten[k][id]?.t || 0) + 1) }; gesichert(); }
 function gesichert() { offen = true; schreibe('ks_daten', daten); schreibe('ks_offen', true); clearTimeout(syncUhr); syncUhr = setTimeout(() => { if (drive.verbunden()) abgleichen().then(() => zeichnen(), stoerung); }, 1500); }
@@ -93,7 +93,7 @@ const inArbeit = new Set();
 async function dreiAlle(l) { l = l.filter(Boolean); const s = l.map(signatur); s.forEach((x) => inArbeit.add(x)); try { const aus = {}; for (const t of l) aus[platz(t.kat)] = await dreiFuer(t); return aus; } finally { s.forEach((x) => inArbeit.delete(x)); } }
 let kleidNr = 0;
 async function ankleiden(wippen) { const nr = ++kleidNr; try { const d = await dreiAlle(ZONEN.map((z) => T(an[z]))); if (nr === kleidNr) A.anziehen(d, wippen); } catch (e) { if (nr === kleidNr) melde(e.message); } }
-function tragen(neu) { verlauf.push(an); if (verlauf.length > 50) verlauf.shift(); an = sauber(neu); schreibe('ks_an', an); ankleiden(true); }
+function tragen(neu) { an = sauber(neu); schreibe('ks_an', an); ankleiden(true); }
 
 // Vorschaubilder am Avatar: einmal rechnen, dann auf dem Gerät behalten
 const bilder = new Map(), schlange = new Map(); let rechnet = false;
@@ -156,14 +156,15 @@ let tab = 'anziehen', kat = 'Outfits', filter = { outfits: { anl: [], kats: [] }
 // Filter: innerhalb von Kategorien und Anlässen genügt ein Treffer, beides zusammen muss passen
 const gewaehlt = (b) => ({ kats: kats().filter((k) => filter[b].kats.includes(k.id)), anl: anlaesse().filter((a) => filter[b].anl.includes(a.id)) }), anzahl = (b) => { const g = gewaehlt(b); return g.kats.length + g.anl.length; };
 const ok = (x, b) => { const g = gewaehlt(b); return (!g.kats.length || g.kats.some((k) => k.id === x.kat)) && (!g.anl.length || g.anl.some((a) => x.tags.includes(a.id))); }, tg = (x) => esc(tagNamen(x).join(', ') || 'Ohne Anlass'), B = (a, v, inn, kl = '', w = '') => `<button type="button" class="${kl}" data-a="${a}" data-v="${esc(v)}" ${w}>${inn}</button>`, P = (x) => `aria-pressed="${!!x}"`;
-let uhr; const melde = (t) => { const h = $('#hinweis'); h.textContent = t; h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), Math.max(1500, t.length * 65)); };
+// Hinweis oben, auf Wunsch mit «Rückgängig»
+let uhr, rueck = null; const melde = (t, f = null) => { const h = $('#hinweis'); rueck = f; h.textContent = t; if (f) h.insertAdjacentHTML('beforeend', B('zurueck', '', 'Rückgängig')); h.classList.toggle('klickbar', !!f); h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), f ? 6000 : Math.max(1500, t.length * 65)); };
 const stand = () => fortschritt ? ['laeuft', fortschritt] : !drive.verbunden() ? ['aus', offen ? 'Nicht verbunden, Änderungen nur auf diesem Gerät. Mit Google verbinden' : 'Nicht verbunden. Mit Google verbinden'] : offen ? ['laeuft', 'Wird gespeichert'] : ['an', 'Alles gespeichert. Neu abgleichen'];
 const wolke = () => { const [k, t] = stand(); return B('wolke', '', I.wolke + '<i></i>', 'rund wolke ' + k, `aria-label="${esc(t)}" title="${esc(t)}"`); };
 function standZeigen() { const [k, t] = stand(); for (const w of ui.querySelectorAll('.wolke')) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt); }
 const leiste = () => `<nav class="leiste glas" aria-label="Bereiche">${TABS.map(([v, n]) => B('tab', v, `${I[v]}<span>${n}</span>`, '', `aria-label="${n}" ` + P(tab === v))).join('')}</nav>`;
 const filterKnopf = (b) => { const n = anzahl(b); return B('filter', b, I.filter + (n ? `<em>${n}</em>` : ''), 'rund' + (n ? ' aktiv' : ''), `aria-label="${n ? 'Filter, ' + n + ' aktiv' : 'Filtern'}"`); }, einstKnopf = () => B('einst', '', I.rad, 'rund', 'aria-label="Einstellungen"');
 const nichts = (b) => `<p class="satz">Nichts passt zu diesem Filter.</p>${B('fleer', b, 'Filter zurücksetzen', 'neben')}`;
-const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), undo = () => B('undo', '', I.zurueck, 'rund', 'aria-label="Letzte Änderung zurücknehmen"');
+const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), leeren = () => Object.keys(sauber(an)).length ? B('leeren', '', I.zurueck + 'Zurücksetzen', 'leeren glas') : '';
 // Horizontaler Reiter mit Liste
 const balken = () => `<div class="balken reihe glas">${[{ id: 'Outfits', name: 'Outfits' }, ...kats()].map((k) => B('kat', k.id, esc(k.name), '', P(kat === k.id))).join('')}</div>`;
 function auswahl() {
@@ -181,10 +182,10 @@ function seite() {
   if (!fotos.size && !drive.verbunden()) return `<div class="willkommen"><section class="glas"><h1>Kleiderschrank</h1><p>Verbinde dich mit Google, damit deine Fotos aus dem Drive-Ordner «Kleiderschrank» erscheinen. Die App liest sie nur und verändert sie nie.</p>${B('wolke', '', 'Mit Google verbinden', 'haupt')}</section></div>`;
   if (breit) {
     const etwas = Object.keys(sauber(an)).length > 0;
-    const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${undo()}${tab === 'anziehen' ? '' : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
+    const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? '' : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
     if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest(tab)}</div></div>`;
     const j = jetzt();
-    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne"></div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<aside class="trag"></aside>'}</div>`;
+    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${leeren()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
   }
   return null; // Handy: drei Seiten nebeneinander, siehe handySeite
 }
@@ -194,7 +195,7 @@ const kopf = (b, knoepfe) => `<header class="kopf"><h1>${I[b]}<span class="nur-v
 function handySeite(b) {
   if (b !== 'anziehen') return `${kopf(b, filterKnopf(b) + (b === 'schrank' ? einstKnopf() : ''))}${rest(b)}`;
   const { akt, o, html } = auswahl(), j = jetzt(), etwas = Object.keys(sauber(an)).length > 0;
-  return `${kopf(b, undo())}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div></div></div>
+  return `${kopf(b, '')}${balken()}<div class="mitte">${html}<div class="buehne"><div class="griff"></div>${leeren()}</div></div>
     <footer class="fuss glas"><div><b>${esc(akt?.name || (o ? (etwas ? 'Neue Kombination' : 'Noch nichts angezogen') : katName(kat)))}</b><span>${akt ? tg(akt) : o ? (etwas ? 'Noch nicht gespeichert' : 'Wähle oben eine Kategorie') : 'Nichts angezogen'}</span></div>${akt ? B(o ? 'aendern' : 'teil', akt.id, 'Bearbeiten', 'neben') : ''}${j || !etwas ? '' : B('speichern', '', 'Speichern', 'haupt')}</footer>`;
 }
 // ── Tableiste wie in FitTrack ──
@@ -273,8 +274,9 @@ function lage() {
   const b = $('.buehne', ui); A.zeigen(!!b); if (!b) return;
   const W = app.clientWidth, H = app.clientHeight, p = (tabs?.firstElementChild || app).getBoundingClientRect(), r = b.getBoundingClientRect(), x = r.left - p.left, y = r.top - p.top, w = r.width, h = r.height;
   // Am Handy nutzt der Avatar die Breite bis fast an den Bildschirmrand
-  const pf = Math.min(h - 6, breit ? w / .58 : (w + 8) / .47), cx = (x + w / 2 + (breit ? 0 : 3)) / W, cy = (y + h - 6 - pf / 2 - (h - 6 - pf) * (breit ? .5 : .35)) / H;
+  const oben = tab === 'anziehen' || !breit ? 58 : 0, pf = Math.min(h - 6 - oben, breit ? w / .58 : (w + 8) / .47), cx = (x + w / 2 + (breit ? 0 : 3)) / W, cy = (y + h - 6 - pf / 2 - (h - 6 - oben - pf) * (breit ? .5 : .35)) / H;
   A.buehne(W, H, { cx, cy, h: pf / H });
+  const l = $('.leeren', b); if (l) { l.style.left = cx * W - x + 'px'; l.style.top = cy * H - y - pf / 2 - 56 + 'px'; }
   // Nur auf der Figur selbst wird gedreht, daneben lässt sich der Tab wischen
   const g = $('.griff', b); if (g) { const gw = pf * .32; g.style.cssText = `left:${cx * W - x - gw / 2}px;width:${gw}px;top:${cy * H - y - pf / 2}px;height:${pf}px`; }
 }
@@ -342,7 +344,7 @@ const TUN = {
   },
   tragen(v) { const s = platz(T(v).kat); tragen({ ...an, [s]: an[s] === v ? null : v }); }, leer(v) { tragen({ ...an, [v]: null }); },
   outfit(v) { tragen(daten.outfits[v].an); if (!breit) { kat = 'Outfits'; fahre('anziehen'); } },
-  undo() { if (!verlauf.length) return melde('Nichts zum Zurücknehmen'); an = sauber(verlauf.pop()); schreibe('ks_an', an); ankleiden(true); },
+  leeren() { const vor = an; tragen({}); melde('Alles ausgezogen', () => tragen(vor)); }, zurueck() { const f = rueck; rueck = null; $('#hinweis').classList.remove('an'); f?.(); },
   wolke() { if (drive.verbunden()) { allesHolen(true); return; } drive.anmelden().then(() => { zeichnen(); allesHolen(true); }, stoerung); },
   neu(v) { const p = vorschlaege().find(([a]) => a.id === v); if (p) form = { art: 'teil', t: entwurf(p) }; },
   alleNeu() { const l = [...vorschlaege()]; for (const p of l) aufnehmen(entwurf(p)); ankleiden(true); melde(l.length + ' Teile sind im Schrank'); },
@@ -375,6 +377,12 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
+// Mit durchsichtiger Statusleiste meldet iOS die Höhe manchmal zu klein, dann bliebe unten ein leerer Streifen
+function hoehe() {
+  const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, voll = Math.max(screen.width, screen.height), fehlt = navigator.standalone && oben > 20 && innerHeight > innerWidth ? innerHeight - voll : 0;
+  for (const e of [app, $('#ha'), $('#hb')]) e.style.bottom = fehlt < -1 && fehlt > -120 ? fehlt + 'px' : '';
+}
+hoehe(); addEventListener('resize', hoehe);
 new ResizeObserver(() => zeichnen()).observe(app);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !bereit) return; standZeigen(); if (drive.verbunden() && Date.now() - letzterSync > 60000) allesHolen(); });
 

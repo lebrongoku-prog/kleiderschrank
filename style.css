@@ -1,17 +1,18 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-/* Aufbau wie in FitTrack: body durchsichtig, dahinter zwei feste Verlaufsebenen bis unter die Statusleiste */
+/* Aufbau wie in FitTrack: body durchsichtig, dahinter zwei feste Verlaufsebenen bis unter die Statusleiste.
+   Kein min-height:100vh: das ist je nach Statusleiste höher als der sichtbare Bereich und schiebt die Tableiste hinaus. */
 html{background:#0c4a6e}html,body{height:100%;width:100%;overflow:hidden}
-body{display:flex;flex-direction:column;min-height:100vh;margin:0;background:transparent;color:#fff;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
+body{margin:0;background:transparent;color:#fff;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
 button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:left;touch-action:manipulation}
 button{transition:transform .06s}button:active{transform:scale(.96)}:focus-visible{outline:3px solid #fff;outline-offset:2px}
 h1,h2,h3,p{margin:0}img,svg{display:block;max-width:100%}
 /* Farben je Tab: Verlauf, Akzent, Glastönung */
 #app[data-tab=anziehen],[data-tab=anziehen]{--v1:#0c4a6e;--v2:#0891b2;--akz:#075985;--glas:214,240,252}
-#app{--ink:#06192b;--so:env(safe-area-inset-top);--su:max(12px,env(safe-area-inset-bottom));position:relative;flex:1;min-height:0;width:100%;overflow:hidden}
+#app{--ink:#06192b;--so:env(safe-area-inset-top);--su:max(12px,env(safe-area-inset-bottom));position:fixed;inset:0;overflow:hidden}
 [data-tab=outfits]{--v1:#1e3a8a;--v2:#7c3aed;--akz:#5b21b6;--glas:230,224,255}
 [data-tab=schrank]{--v1:#064e3b;--v2:#10b981;--akz:#065f46;--glas:214,248,232}
 #gl,#ui{position:absolute;inset:0;width:100%;height:100%}#gl{pointer-events:none}#ui{display:flex;flex-direction:column}
-.hinter{position:fixed;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(135deg,var(--v1),var(--v2))}
+.hinter{position:fixed;inset:0;padding-top:env(safe-area-inset-top);z-index:-1;pointer-events:none;background:linear-gradient(135deg,var(--v1),var(--v2))}
 /* Drei Seiten nebeneinander, wischen macht der Browser */
 #tabs{width:100%;height:100%;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:auto;overscroll-behavior-x:contain;scrollbar-width:none}#tabs::-webkit-scrollbar{display:none}
 .tabseite{position:relative;flex:0 0 100%;height:100%;overflow:hidden;scroll-snap-align:start;scroll-snap-stop:always}.innen{position:relative;height:100%;display:flex;flex-direction:column}
@@ -109,3 +110,9 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 .estelle{padding:4px 10px 14px}.estelle span{display:block;padding:0 4px 8px;font-size:13px;color:#475569}.estelle .chip{background:#f1f5f9}.estelle .chip[aria-pressed=true]{background:var(--akz)}#einst :focus-visible{outline-color:var(--akz)}
 @media(prefers-reduced-motion:reduce){#einst,#einst.an{transition:none}}
 .escroll header+p{padding:6px 4px 0;font-size:15px;color:#475569}
+/* Zurücksetzen schwebt über dem Kopf des Avatars, nur wenn er etwas trägt */
+.leeren{position:absolute;transform:translateX(-50%);display:flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 12px;border-radius:22px;font-size:15px;font-weight:700;white-space:nowrap}.leeren:active{transform:translateX(-50%) scale(.96)}.leeren.tipp{position:absolute!important}
+.freiraum{flex:0 0 clamp(240px,25%,320px)}
+#hinweis.klickbar.an{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:4px 6px 4px 16px}#hinweis button{min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.16);font-weight:700}
+@media(orientation:landscape){.breit .kopf,.breit .mitte{padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}.breit .balken{margin-left:max(28px,env(safe-area-inset-left))}}
+.leeren{width:max-content}.leeren svg{flex:none}
