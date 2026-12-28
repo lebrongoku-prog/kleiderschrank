@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=8';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=8';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=8';
-import * as drive from './drive.js?v=8';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=9';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=9';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=9';
+import * as drive from './drive.js?v=9';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -160,7 +160,7 @@ const ok = (x, b) => { const g = gewaehlt(b); return (!g.kats.length || g.kats.s
 let uhr, rueck = null; const melde = (t, f = null) => { const h = $('#hinweis'); rueck = f; h.textContent = t; if (f) h.insertAdjacentHTML('beforeend', B('zurueck', '', 'Rückgängig')); h.classList.toggle('klickbar', !!f); h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), f ? 6000 : Math.max(1500, t.length * 65)); };
 const stand = () => fortschritt ? ['laeuft', fortschritt] : !drive.verbunden() ? ['aus', offen ? 'Nicht verbunden, Änderungen nur auf diesem Gerät. Mit Google verbinden' : 'Nicht verbunden. Mit Google verbinden'] : offen ? ['laeuft', 'Wird gespeichert'] : ['an', 'Alles gespeichert. Neu abgleichen'];
 const wolke = () => { const [k, t] = stand(); return B('wolke', '', I.wolke + '<i></i>', 'rund wolke ' + k, `aria-label="${esc(t)}" title="${esc(t)}"`); };
-function standZeigen() { const [k, t] = stand(); for (const w of ui.querySelectorAll('.wolke')) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt); }
+function standZeigen() { const [k, t] = stand(); for (const w of ui.querySelectorAll('.wolke')) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt && !fotos.size); } // Text nur beim allerersten Laden, sonst pulsiert der Punkt an der Wolke
 const leiste = () => `<nav class="leiste glas" aria-label="Bereiche">${TABS.map(([v, n]) => B('tab', v, `${I[v]}<span>${n}</span>`, '', `aria-label="${n}" ` + P(tab === v))).join('')}</nav>`;
 const filterKnopf = (b) => { const n = anzahl(b); return B('filter', b, I.filter + (n ? `<em>${n}</em>` : ''), 'rund' + (n ? ' aktiv' : ''), `aria-label="${n ? 'Filter, ' + n + ' aktiv' : 'Filtern'}"`); }, einstKnopf = () => B('einst', '', I.rad, 'rund', 'aria-label="Einstellungen"');
 const nichts = (b) => `<p class="satz">Nichts passt zu diesem Filter.</p>${B('fleer', b, 'Filter zurücksetzen', 'neben')}`;
@@ -217,7 +217,7 @@ function hintergrund(p) {
   p = Math.max(0, Math.min(TABS.length - 1, p)); const i = Math.floor(p), j = Math.ceil(p), t = p - i, a = $('#ha'), b = $('#hb'), va = TABS[i][0], vb = TABS[j][0];
   if (a.dataset.tab !== va) a.dataset.tab = va; if (b.dataset.tab !== vb) b.dataset.tab = vb; b.style.opacity = t;
   const f = `rgb(${FARBEN[va].map((x, k) => Math.round(x + (FARBEN[vb][k] - x) * t)).join(',')})`;
-  if (app.classList.contains('festbalken')) { document.documentElement.style.backgroundColor = ''; $('meta[name=theme-color]').content = '#0c4a6e'; }
+  if (app.classList.contains('festbalken') || app.classList.contains('streifen')) { document.documentElement.style.backgroundColor = ''; $('meta[name=theme-color]').content = RAND; }
   else if (document.documentElement.style.backgroundColor !== f) { document.documentElement.style.backgroundColor = f; $('meta[name=theme-color]').content = f; }
 }
 function tabSetzen(v) { tab = v; app.dataset.tab = v; for (const b of ui.querySelectorAll('.leiste button')) b.setAttribute('aria-pressed', b.dataset.v === v); for (const s of tabs?.children || []) s.inert = s.dataset.tab !== v; minimieren(true); }
@@ -339,7 +339,7 @@ function einstZeigen() {
   fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header><p>Tippe auf einen Namen, um ihn zu ändern.</p>
     <h3>Anlässe</h3><div class="ekarte">${liste('anl').map((x, i) => zeile('anl', x, i, [zahl(T0.filter((t) => t.tags.includes(x.id)).length, 'Teil', 'Teile'), zahl(O0.filter((o) => o.tags.includes(x.id)).length, 'Outfit', 'Outfits')].filter(Boolean).join(', ') || 'Noch nicht verwendet')).join('')}${neu('anl', 'Neuer Anlass')}</div>
     <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div>
-    <h3>App</h3><div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small></label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div></div>`);
+    <h3>App</h3><div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small>${leisteArt ? `<small>${leisteArt}</small>` : ''}</label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div></div>`);
 }
 const trenne = (v) => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; }, vergeben = (k, name, ausser) => (k === 'kats' ? kats() : liste(k)).some((x) => x.id !== ausser && x.name.toLowerCase() === name.toLowerCase());
 function neuerEintrag(k, name) { const id = k[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); merke(k, id, { name: name.slice(0, 40), ord: Math.max(-1, ...liste(k).map((x) => x.ord)) + 1, ...(k === 'kats' && { platz: neueStelle }) }); return id; }
@@ -404,14 +404,15 @@ document.addEventListener('submit', (e) => {
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
-// iOS 27 setzt neu angelegte Web-Apps unter einen festen Balken (WebKit-Fehler 301994, 313800), trotz black-translucent. Seine Farbe
-// nimmt es beim Start aus der Seite (#0c4a6e) und ändert sie nicht mehr. Dann beginnt jeder Tab oben in dieser Farbe (.festbalken).
-// Bei durchsichtiger Leiste kann unten ein Streifen fehlen: nur den Hintergrund verlängern, nie #app, sonst rutscht die Tableiste hinaus.
+// Statusleiste: iOS legt beim Anlegen des Symbols fest, ob sie durchsichtig ist (black-translucent), die Seite kann das später nicht ändern.
+//  durchsichtig: Verlauf bis ganz oben wie in FitTrack. Fehlt iOS dafür unten ein Streifen (WebKit 313800): .streifen
+//  fest: Balken in der Seitenfarbe beim Start (WebKit 301994): .festbalken
+// Der Rand bleibt in beiden Fällen in der Startfarbe RAND stehen, die Tabs laufen dort als neutraler Schatten hinein. #app nie verlängern.
+const RAND = '#0b1118'; let leisteArt = '';
 function hoehe() {
-  const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, hoch = innerHeight > innerWidth, fest = !!navigator.standalone && hoch && oben < 1;
-  const fehlt = navigator.standalone && oben > 20 && hoch ? innerHeight - Math.max(screen.width, screen.height) : 0;
-  for (const e of [$('#ha'), $('#hb')]) e.style.bottom = fehlt < -1 && fehlt > -120 ? fehlt + 'px' : '';
-  if (app.classList.contains('festbalken') !== fest) { document.documentElement.classList.toggle('festbalken', fest); app.classList.toggle('festbalken', fest); hintergrund(NR(tab)); }
+  const oben = parseFloat(getComputedStyle($('#ha')).paddingTop) || 0, voll = Math.max(screen.width, screen.height), hoch = innerHeight > innerWidth, app0 = !!navigator.standalone && hoch;
+  const fest = app0 && oben < 1, fehlt = voll - innerHeight, streifen = app0 && oben > 20 && fehlt > 1 && fehlt < 120; leisteArt = !app0 ? '' : `Statusleiste ${fest ? 'fest' : 'durchsichtig'} (${innerHeight} von ${voll}, oben ${Math.round(oben)})`;
+  const alt = app.className; for (const e of [document.documentElement, app]) { e.classList.toggle('festbalken', fest); e.classList.toggle('streifen', streifen); } if (app.className !== alt) hintergrund(NR(tab));
 }
 hoehe(); addEventListener('resize', hoehe);
 new ResizeObserver(() => { hoehe(); zeichnen(); }).observe(app);
