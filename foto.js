@@ -1,5 +1,5 @@
 // Fotos vorbereiten: freistellen, zuschneiden, ausmessen, Vorder- und Rückseite zusammenfinden.
-import { canvas2d } from './avatar.js?v=6';
+import { canvas2d } from './avatar.js?v=7';
 const MAX = 900, N = 32;
 
 // Fotos ohne durchsichtigen Hintergrund: vom Rand her alles entfernen, was der Randfarbe ähnlich ist.

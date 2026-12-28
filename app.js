@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=6';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=6';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=6';
-import * as drive from './drive.js?v=6';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=7';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=7';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=7';
+import * as drive from './drive.js?v=7';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -10,7 +10,7 @@ const svg = (d, g = 24) => `<svg width="${g}" height="${g}" viewBox="0 0 24 24" 
 const I = {
   zurueck: svg('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-1" transform="translate(0 -2)"/>'),
   wolke: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.460h.350a3.750 3.750 0 0 1 0 7.500z"/>'), minus: svg('<path d="M5 12h14"/>'),
-  filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), links: svg('<path d="m15 5-7 7 7 7"/>'), hoch: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), korb: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
+  neu: svg('<path d="M21 4v6h-6M3 20v-6h6"/><path d="M4.500 9A8 8 0 0 1 18 6.300L21 10M3 14l3 3.700A8 8 0 0 0 19.500 15"/>'), filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), links: svg('<path d="m15 5-7 7 7 7"/>'), hoch: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), korb: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
   rad: svg('<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.500 2.500 1.600.700 2.100-1.400 2.400 2.400-1.400 2.100.700 1.600 2.500.500v3.400l-2.500.500-.700 1.600 1.400 2.100-2.400 2.400-2.100-1.400-1.600.700-.500 2.500h-3.400l-.500-2.500-1.600-.700-2.100 1.400-2.400-2.400 1.400-2.100-.700-1.600-2.500-.500v-3.400l2.500-.500.700-1.600-1.400-2.100 2.400-2.400 2.100 1.400 1.600-.700z" transform="translate(1.200 1.140) scale(.9)"/>'),
   mehr: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.500"/>'), l: svg('<path d="m15 5-7 7 7 7"/>'), r: svg('<path d="m9 5 7 7-7 7"/>'), plus: svg('<path d="M12 5v14M5 12h14"/>'), zu: svg('<path d="m6 6 12 12M18 6 6 18"/>'),
   anziehen: svg('<path d="M8 4 3 7l2 5 2-1v9h10v-9l2 1 2-5-5-3c-1 2-2.200 3-4 3S9 6 8 4z"/>'), outfits: svg('<path d="M9.700 6.300a2.300 2.300 0 1 1 3.500 2c-.800.500-1.200.900-1.200 1.700v.600l8.500 5.700c1.200.800.700 2.700-.800 2.700H4.300c-1.500 0-2-1.900-.800-2.700L12 10.600"/>'), schrank: svg('<rect x="4" y="3" width="16" height="17" rx="2"/><path d="M12 3v17M9.500 11v2M14.500 11v2M7 20v2M17 20v2"/>'),
@@ -304,6 +304,31 @@ function zeigeBlatt() {
 }
 
 // ── Einstellungen: Vollbildseite von rechts wie in FitTrack ──
+// ── App-Version wie in FitTrack ──
+// Die laufende Version steht als ?v= an app.js, die neueste in der index.html auf GitHub. Beim Aktualisieren werden zuerst
+// alle neuen Dateien am Zwischenspeicher vorbei geholt, dann startet die App neu. Ohne Netz bleibt alles, wie es ist.
+const VERSION = Number(new URL(import.meta.url).searchParams.get('v')) || 0; let versionStand = 'Lädt den neuesten Stand von GitHub', laedt = false;
+const versionZeigen = (text, l = false) => { versionStand = text; laedt = l; const s = $('#vstand'), b = $('.vknopf'); if (s) s.textContent = text; if (b) { b.disabled = l; b.classList.toggle('dreht', l); } };
+const holeNeu = async (u, cache) => { const r = await fetch(u, { cache, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('Status ' + r.status); return r.text(); };
+const neuesteVersion = async () => { const n = Number(/app\.js\?v=(\d+)/.exec(await holeNeu('./index.html?neu=' + Date.now(), 'no-store'))?.[1]); if (!n) throw new Error('Keine Version gefunden'); return n; };
+async function versionPruefen() { if (laedt) return; try { const n = await neuesteVersion(); if (!laedt) versionZeigen(n > VERSION ? `Version ${n} ist verfügbar` : 'Du hast die neueste Version'); } catch { /* ohne Netz keine Meldung */ } }
+async function aktualisieren() {
+  if (laedt) return; versionZeigen('Neuester Stand wird geladen …', true);
+  try {
+    const n = await neuesteVersion(); if (n <= VERSION) { versionZeigen('Du hast die neueste Version'); return melde('Du hast schon die neueste Version'); }
+    await Promise.all(['app.js', 'avatar.js', 'foto.js', 'speicher.js', 'drive.js', 'style.css'].map((d) => holeNeu(`./${d}?v=${n}`, 'reload')));
+    await Promise.all(['./', './index.html', './manifest.json'].map((d) => holeNeu(d, 'reload')));
+    try { sessionStorage.setItem('ks_update', n); } catch { /* dann ohne Rückmeldung */ }
+    location.reload();
+  } catch (e) { console.warn('Aktualisieren:', e); versionZeigen('Aktualisieren hat nicht geklappt'); melde('GitHub ist nicht erreichbar. Bitte später nochmals versuchen.'); }
+}
+// Nach dem Neustart zurück in die Einstellungen und das Ergebnis zeigen
+function updateErgebnis() {
+  let n = 0; try { n = Number(sessionStorage.getItem('ks_update')); sessionStorage.removeItem('ks_update'); } catch { /* egal */ } if (!n) return;
+  const da = VERSION >= n; versionStand = da ? 'Du hast die neueste Version' : `Version ${n} ist verfügbar`; TUN.tab('schrank'); einstOffen = true; zeichnen(); einstZeigen(); $('.escroll').scrollTop = 1e5;
+  melde(da ? `Aktualisiert auf Version ${VERSION}` : 'Die neue Version ist noch nicht angekommen. Versuche es in ein paar Minuten nochmals.');
+}
+
 const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben';
 function einstZeigen() {
   einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = ''; return; }
@@ -312,7 +337,8 @@ function einstZeigen() {
   const neu = (k, wort) => `<form class="ezeile" data-neu="${k}"><input id="neu-${k}" placeholder="${wort}" aria-label="${wort}" maxlength="40" autocomplete="off" enterkeyhint="done"><button class="haupt">Hinzufügen</button></form>`;
   fuelle(einst, `<div class="escroll scroll"><header>${B('ezu', '', I.links, 'eknopf', 'aria-label="Zurück"')}<h2>Einstellungen</h2></header><p>Tippe auf einen Namen, um ihn zu ändern.</p>
     <h3>Anlässe</h3><div class="ekarte">${liste('anl').map((x, i) => zeile('anl', x, i, [zahl(T0.filter((t) => t.tags.includes(x.id)).length, 'Teil', 'Teile'), zahl(O0.filter((o) => o.tags.includes(x.id)).length, 'Outfit', 'Outfits')].filter(Boolean).join(', ') || 'Noch nicht verwendet')).join('')}${neu('anl', 'Neuer Anlass')}</div>
-    <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div></div>`);
+    <h3>Kleiderkategorien</h3><div class="ekarte">${kats().map((x, i) => zeile('kats', x, i, [STELLE[x.platz], zahl(T0.filter((t) => t.kat === x.id).length, 'Teil', 'Teile') || 'leer'].join(', '))).join('')}${neu('kats', 'Neue Kategorie')}<div class="estelle"><span>Wo wird die neue Kategorie getragen?</span><div class="chips">${STELLEN.map(([v, n]) => B('estelle', v, n, 'chip', P(neueStelle === v))).join('')}</div></div></div>
+    <h3>App</h3><div class="ekarte"><div class="ezeile"><label><b>Version ${VERSION || 'unbekannt'}</b><small id="vstand" role="status">${versionStand}</small></label>${B('aktualisieren', '', I.neu + 'Aktualisieren', 'haupt vknopf' + (laedt ? ' dreht' : ''), laedt ? 'disabled' : '')}</div></div></div>`);
 }
 const trenne = (v) => { const i = v.indexOf(':'); return [v.slice(0, i), v.slice(i + 1)]; }, vergeben = (k, name, ausser) => (k === 'kats' ? kats() : liste(k)).some((x) => x.id !== ausser && x.name.toLowerCase() === name.toLowerCase());
 function neuerEintrag(k, name) { const id = k[0] + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); merke(k, id, { name: name.slice(0, 40), ord: Math.max(-1, ...liste(k).map((x) => x.ord)) + 1, ...(k === 'kats' && { platz: neueStelle }) }); return id; }
@@ -333,7 +359,7 @@ const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'te
 const TUN = {
   tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; },
   filter(v) { form = { art: 'filter', tab: v }; }, fkats(v) { const f = filter[form.tab]; f.kats = umschalten(f.kats, v); }, fanl(v) { const f = filter[form.tab]; f.anl = umschalten(f.anl, v); }, fleer(v) { filter[v] = { anl: [], kats: [] }; },
-  einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
+  einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; versionPruefen(); }, aktualisieren() { aktualisieren(); }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
   ehoch(v) { const [k, id] = trenne(v), l = k === 'kats' ? kats() : liste(k), i = l.findIndex((x) => x.id === id); if (i < 1) return; [l[i - 1], l[i]] = [l[i], l[i - 1]]; l.forEach(({ id: n }, ord) => { if (daten[k][n].ord !== ord) merke(k, n, { ...daten[k][n], ord }); }); sicher = ''; einstZeigen(); },
   eweg(v) {
     const [k, id] = trenne(v), x = daten[k][id], n = k === 'kats' ? eintraege('teile').filter((t) => t.kat === id).length : 0;
@@ -391,6 +417,6 @@ try { sessionStorage.removeItem('ks_zugang'); } catch { /* egal */ }
 await speicherOeffnen();
 try { for (const f of await alle('fotos')) fotos.set(f.id, f); } catch (e) { console.warn(e); }
 try {
-  A = await avatarStarten($('#gl')); A.stil(LICHT); A.winkel(-.42); bereit = true; an = sauber(an); $('#start').remove(); zeichnen(); ankleiden(); rechnen();
+  A = await avatarStarten($('#gl')); A.stil(LICHT); A.winkel(-.42); bereit = true; an = sauber(an); $('#start').remove(); zeichnen(); ankleiden(); rechnen(); updateErgebnis();
   if (drive.verbunden()) allesHolen();
 } catch (e) { console.error(e); $('#start').textContent = 'Der 3D-Avatar konnte auf diesem Gerät nicht starten.'; }

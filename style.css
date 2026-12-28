@@ -116,3 +116,4 @@ form.ezeile input{flex:1;height:46px;padding:0 14px;border-radius:14px;backgroun
 #hinweis.klickbar.an{pointer-events:auto;display:flex;align-items:center;gap:14px;padding:4px 6px 4px 16px}#hinweis button{min-height:40px;padding:0 14px;border-radius:20px;background:rgba(255,255,255,.16);font-weight:700}
 @media(orientation:landscape){.breit .kopf,.breit .mitte{padding-left:max(28px,env(safe-area-inset-left));padding-right:max(28px,env(safe-area-inset-right))}.breit .balken{margin-left:max(28px,env(safe-area-inset-left))}}
 .leeren{width:max-content}.leeren svg{flex:none}
+.ezeile label b{display:block;font-size:17px;font-weight:600;line-height:28px}.vknopf{display:flex;align-items:center;gap:8px;border-radius:14px;padding:0 14px}.vknopf svg{width:20px;height:20px}.vknopf.dreht{opacity:.75}.vknopf.dreht svg{animation:vdreht .9s linear infinite}@keyframes vdreht{to{transform:rotate(360deg)}}
