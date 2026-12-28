@@ -1,13 +1,14 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=20';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=20';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=20';
-import * as drive from './drive.js?v=20';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=21';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=21';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=21';
+import * as drive from './drive.js?v=21';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 const svg = (d, g = 24) => `<svg width="${g}" height="${g}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
+  kalender: svg('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.500 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>'), haken: svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
   zurueck: svg('<path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-1" transform="translate(0 -2)"/>'),
   wolke: svg('<path d="M7 18.500a4.500 4.500 0 0 1-.600-8.960 6 6 0 0 1 11.500 1.460h.350a3.750 3.750 0 0 1 0 7.500z"/>'), minus: svg('<path d="M5 12h14"/>'),
   neu: svg('<path d="M21 4v6h-6M3 20v-6h6"/><path d="M4.500 9A8 8 0 0 1 18 6.300L21 10M3 14l3 3.700A8 8 0 0 0 19.500 15"/>'), filter: svg('<path d="M4 7h16M7 12h10M10 17h4"/>'), links: svg('<path d="m15 5-7 7 7 7"/>'), hoch: svg('<path d="M12 19V5M6 11l6-6 6 6"/>'), korb: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>'),
@@ -33,9 +34,12 @@ const lies = (k, sonst) => { try { return JSON.parse(localStorage.getItem(k)) ??
 const schreibe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* Speicher gesperrt */ } };
 const texte = (l) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 40)))] : [];
 function pruefen(d) {
-  const aus = { app: 'kleiderschrank', v: 1, teile: {}, outfits: {}, kats: {}, anl: {} }, zahl = (x) => Number.isFinite(x) ? x : 0, str = (x) => typeof x === 'string' ? x : '';
+  const aus = { app: 'kleiderschrank', v: 1, teile: {}, outfits: {}, kats: {}, anl: {}, trag: {} }, zahl = (x) => Number.isFinite(x) ? x : 0, str = (x) => typeof x === 'string' ? x : '';
   for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, vorne: str(x.vorne), hinten: str(x.hinten) || null, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), neu: zahl(x.neu), t: zahl(x.t) };
   for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: Object.fromEntries(ZONEN.filter((z) => typeof x.an?.[z] === 'string').map((z) => [z, x.an[z]])), neu: zahl(x.neu), t: zahl(x.t) };
+  // Trage-Tagebuch: ein Eintrag je Tag und Kombination. Namen werden mitgeschrieben, falls Teil oder Outfit später gelöscht wird.
+  const jeZone = (o) => Object.fromEntries(ZONEN.filter((z) => typeof o?.[z] === 'string').map((z) => [z, o[z].slice(0, 200)]));
+  for (const [id, x] of Object.entries(d?.trag || {})) if (x && typeof x === 'object') { if (x.weg) aus.trag[id] = { weg: true, t: zahl(x.t) }; else if (/^\d{4}-\d\d-\d\d$/.test(x.tag) && Object.keys(jeZone(x.an)).length) aus.trag[id] = { tag: x.tag, an: jeZone(x.an), namen: jeZone(x.namen), outfit: str(x.outfit), name: str(x.name).slice(0, 60), t: zahl(x.t) }; }
   // Gelöschte Kategorien behalten Name und Stelle, falls ein anderes Gerät ihnen noch ein Teil zuordnet
   for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(k === 'anl' && (Object.hasOwn(FARBTOENE, x.farbe) || x.farbe === 'oliv') && { farbe: x.farbe === 'oliv' ? 'gruen' : x.farbe }), ...(x.weg && { weg: true }) };
   KATS0.forEach(([id, platz], ord) => { aus.kats[id] ||= { name: id, platz, ord, t: 0 }; }); ANLAESSE.forEach((id, ord) => { aus.anl[id] ||= { name: id, ord, t: 0 }; });
@@ -44,7 +48,7 @@ function pruefen(d) {
   for (const x of lebt) if (x.kat) aus.kats[x.kat] ||= { name: x.kat, platz: 'oben', ord: 50, t: 0 };
   return aus;
 }
-const ARTEN = ['teile', 'outfits', 'kats', 'anl'];
+const ARTEN = ['teile', 'outfits', 'kats', 'anl', 'trag'];
 function vereinen(a, b) {
   const aus = { ...a }; for (const k of ARTEN) aus[k] = { ...a[k] };
   for (const k of ARTEN) for (const [id, x] of Object.entries(b[k])) if (!aus[k][id] || x.t > aus[k][id].t) aus[k][id] = x;
@@ -54,7 +58,7 @@ const gleichDaten = (a, b) => { const f = (d) => JSON.stringify(ARTEN.map((k) =>
 let daten = pruefen(lies('ks_daten', {})), offen = lies('ks_offen', false), fotos = new Map();
 let an = lies('ks_an', {}) || {};
 let syncUhr, syncLauf = null, letzterSync = 0, fortschritt = '';
-function merke(k, id, x) { daten[k][id] = { ...x, t: Math.max(Date.now(), (daten[k][id]?.t || 0) + 1) }; gesichert(); }
+let aenderung = 0; function merke(k, id, x) { aenderung++; daten[k][id] = { ...x, t: Math.max(Date.now(), (daten[k][id]?.t || 0) + 1) }; gesichert(); }
 function gesichert() { offen = true; schreibe('ks_daten', daten); schreibe('ks_offen', true); clearTimeout(syncUhr); syncUhr = setTimeout(() => { if (drive.verbunden()) abgleichen().then(() => zeichnen(), stoerung); }, 1500); }
 
 const eintraege = (k) => Object.entries(daten[k]).filter(([, x]) => !x.weg).map(([id, x]) => ({ ...x, id })).sort((a, b) => a.neu - b.neu);
@@ -63,6 +67,38 @@ const T = (id) => { const x = id && daten.teile[id]; return x && !x.weg && fotos
 const bildVon = (t) => fotos.get(t.vorne)?.klein || LEER;
 const sauber = (x) => Object.fromEntries(ZONEN.filter((z) => T(x[z])).map((z) => [z, x[z]]));
 const gleich = (x, y) => { const a = sauber(x), b = sauber(y); return Object.keys(a).length > 0 && ZONEN.every((z) => a[z] === b[z]); }, jetzt = () => outfits().find((o) => gleich(o.an, an));
+// ── Trage-Tagebuch ──
+// Die Kennung besteht aus Tag und Teilen. So entsteht derselbe Eintrag auf zwei Geräten nicht doppelt. Gezählt werden Tage.
+const tagText = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, tagDatum = (s) => { const [j, m, d] = s.split('-').map(Number); return new Date(j, m - 1, d, 12); };
+const vorTagen = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - n); return tagText(d); }, heute = () => vorTagen(0), her = (s) => Math.round((tagDatum(heute()) - tagDatum(s)) / 864e5);
+const datumLang = (s) => tagDatum(s).toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', ...(s.slice(0, 4) !== heute().slice(0, 4) && { year: 'numeric' }) }), datumKurz = (s) => tagDatum(s).toLocaleDateString('de-CH', { day: 'numeric', month: 'short', ...(s.slice(0, 4) !== heute().slice(0, 4) && { year: '2-digit' }) });
+const wannText = (s) => { const n = her(s); return n <= 0 ? 'heute' : n === 1 ? 'gestern' : n < 14 ? `vor ${n} Tagen` : n < 61 ? `vor ${Math.floor(n / 7)} Wochen` : n < 730 ? `vor ${Math.floor(n / 30.4)} Monaten` : `vor ${Math.floor(n / 365)} Jahren`; };
+const kombi = (x) => ZONEN.map((z) => x[z]).filter(Boolean).join('+');
+let tStand = null;
+function tragStand() {
+  if (tStand?.von === daten && tStand.nr === aenderung) return tStand; const s = { von: daten, nr: aenderung, tage: new Map(), teil: new Map(), kombi: new Map(), outfit: new Map() }, dazu = (m, k, x) => { if (!k) return; if (!m.has(k)) m.set(k, new Set()); m.get(k).add(x); };
+  for (const [id, x] of Object.entries(daten.trag).sort((a, b) => a[1].t - b[1].t)) { if (x.weg) continue; if (!s.tage.has(x.tag)) s.tage.set(x.tag, []); s.tage.get(x.tag).push({ ...x, id }); for (const z of ZONEN) dazu(s.teil, x.an[z], x.tag); dazu(s.kombi, kombi(x.an), x.tag); dazu(s.outfit, x.outfit, x.tag); }
+  return tStand = s;
+}
+const neuste = (s) => [...s].sort().reverse(), teilTage = (id) => neuste(tragStand().teil.get(id) || []);
+const outfitTage = (o) => { const s = tragStand(); return neuste(new Set([...(s.outfit.get(o.id) || []), ...(s.kombi.get(kombi(o.an)) || []), ...(s.kombi.get(kombi(sauber(o.an))) || [])])); };
+const oftText = (l) => l.length ? `${l.length}× · ${wannText(l[0])}` : 'Noch nie getragen', oft = (l) => `<small class="oft">${oftText(l)}</small>`;
+// Was eingetragen wird: ein gespeichertes Outfit (Kennung) oder das, was der Avatar gerade trägt ('')
+const quelle = (v) => { const o = v ? { ...daten.outfits[v], id: v } : jetzt(), a = sauber(v ? o.an : an); return { an: a, outfit: o?.id || '', name: o?.name || '' }; };
+const istGetragen = (tag, v) => { const k = kombi(quelle(v).an); return !!k && (tragStand().tage.get(tag) || []).some((x) => kombi(x.an) === k); };
+const tagWort = (tag) => her(tag) === 0 ? 'heute' : her(tag) === 1 ? 'gestern' : datumLang(tag);
+function eintragen(tag, v, mitDatum) {
+  const q = quelle(v), k = kombi(q.an); if (!k) return melde('Zieh dem Avatar zuerst etwas an'); if (tag > heute()) return melde('Dieser Tag liegt in der Zukunft');
+  const da = (tragStand().tage.get(tag) || []).find((x) => kombi(x.an) === k); if (da) return austragen(da.id);
+  const id = tag + '|' + k; merke('trag', id, { tag, ...q, namen: Object.fromEntries(Object.entries(q.an).map(([z, x]) => [z, daten.teile[x].name])) });
+  if (mitDatum) melde('Für heute eingetragen', () => { merke('trag', id, { weg: true }); form = { art: 'wann', v, vor: form }; zeigeBlatt(); }, 'Anderer Tag'); else melde(`Für ${tagWort(tag)} eingetragen`);
+}
+function austragen(id) { const x = daten.trag[id]; merke('trag', id, { weg: true }); melde(`Eintrag für ${tagWort(x.tag)} entfernt`, () => merke('trag', id, x)); }
+const eintragOutfit = (x) => outfits().find((o) => o.id === x.outfit) || outfits().find((o) => kombi(o.an) === kombi(x.an)), eintragTeile = (x) => ZONEN.map((z) => T(x.an[z]));
+const eintragWas = (x) => ZONEN.filter((z) => x.an[z]).map((z) => daten.teile[x.an[z]]?.name || x.namen[z] || 'Gelöschtes Teil');
+// Sortierung im Tab Outfits und im Schrank
+const SORTEN = [['', 'Normal'], ['oft', 'Meist getragen'], ['lange', 'Lange nicht getragen']]; let sorte = lies('ks_sorte', {}) || {};
+const sortiert = (l, b) => { const s = sorte[b], f = b === 'outfits' ? outfitTage : (t) => teilTage(t.id); if (!s) return l; const m = l.map((x) => [x, f(x)]); return m.sort((p, q) => s === 'oft' ? q[1].length - p[1].length || ((q[1][0] || '') > (p[1][0] || '') ? 1 : -1) : (p[1][0] || '') < (q[1][0] || '') ? -1 : (p[1][0] || '') > (q[1][0] || '') ? 1 : 0).map(([x]) => x); };
 // Kategorien und Anlässe in der gewählten Reihenfolge. Eine gelöschte Kategorie bleibt sichtbar, solange noch ein Teil darin liegt.
 const nachOrd = (a, b) => a.ord - b.ord || a.t - b.t || (a.name < b.name ? -1 : 1), liste = (k, auch) => Object.entries(daten[k]).filter(([id, x]) => !x.weg || auch?.has(id)).map(([id, x]) => ({ ...x, id })).sort(nachOrd);
 const anlaesse = () => liste('anl'), kats = () => liste('kats', new Set(eintraege('teile').map((t) => t.kat)));
@@ -164,7 +200,7 @@ function allesHolen(laut) {
   })();
 }
 // Vorschaubilder löschen, die zu keinem Outfit mehr gehören
-async function aufraeumen() { try { const da = new Set([...outfits().map((o) => bildName(outfitTeile(o))), ...teile().map((t) => bildName([t]))]); for (const k of await schluessel('bilder')) if (!da.has(k)) await loesche('bilder', k); } catch { /* nächstes Mal */ } }
+async function aufraeumen() { try { const da = new Set([...outfits().map((o) => bildName(outfitTeile(o))), ...teile().map((t) => bildName([t])), ...[...tragStand().tage.values()].flat().map((x) => bildName(eintragTeile(x)))]); for (const k of await schluessel('bilder')) if (!da.has(k)) await loesche('bilder', k); } catch { /* nächstes Mal */ } }
 
 // ── Bausteine ──
 let tab = 'anziehen', kat = 'Outfits', filter = { outfits: { anl: [], kats: [] }, schrank: { anl: [], kats: [] } }, breit = false, form = null, bereit = false;
@@ -172,7 +208,7 @@ let tab = 'anziehen', kat = 'Outfits', filter = { outfits: { anl: [], kats: [] }
 const gewaehlt = (b) => ({ kats: kats().filter((k) => filter[b].kats.includes(k.id)), anl: anlaesse().filter((a) => filter[b].anl.includes(a.id)) }), anzahl = (b) => { const g = gewaehlt(b); return g.kats.length + g.anl.length; };
 const ok = (x, b) => { const g = gewaehlt(b); return (!g.kats.length || g.kats.some((k) => k.id === x.kat)) && (!g.anl.length || g.anl.some((a) => x.tags.includes(a.id))); }, tg = (x) => { const l = tagsVon(x); return l.length ? `<span class="anlaesse">${l.map((a) => `<i class="anlass${farbKl(a)}"${farbStil(a)}>${esc(a.name)}</i>`).join('')}</span>` : 'Ohne Anlass'; }, B = (a, v, inn, kl = '', w = '') => `<button type="button" class="${kl}" data-a="${a}" data-v="${esc(v)}" ${w}>${inn}</button>`, P = (x) => `aria-pressed="${!!x}"`;
 // Hinweis oben, auf Wunsch mit «Rückgängig»
-let uhr, rueck = null; const melde = (t, f = null) => { const h = $('#hinweis'); rueck = f; h.textContent = t; if (f) h.insertAdjacentHTML('beforeend', B('zurueck', '', 'Rückgängig')); h.classList.toggle('klickbar', !!f); h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), f ? 6000 : Math.max(1500, t.length * 65)); };
+let uhr, rueck = null; const melde = (t, f = null, wort = 'Rückgängig') => { const h = $('#hinweis'); rueck = f; h.textContent = t; if (f) h.insertAdjacentHTML('beforeend', B('zurueck', '', wort)); h.classList.toggle('klickbar', !!f); h.classList.add('an'); clearTimeout(uhr); uhr = setTimeout(() => h.classList.remove('an'), f ? 6000 : Math.max(1500, t.length * 65)); };
 const stand = () => fortschritt ? ['laeuft', fortschritt] : !drive.verbunden() ? ['aus', offen ? 'Nicht verbunden, Änderungen nur auf diesem Gerät. Mit Google verbinden' : 'Nicht verbunden. Mit Google verbinden'] : offen ? ['laeuft', 'Wird gespeichert'] : ['an', 'Alles gespeichert. Neu abgleichen'];
 const wolke = () => { const [k, t] = stand(); return B('wolke', '', I.wolke + '<i></i>', 'rund wolke ' + k, `aria-label="${esc(t)}" title="${esc(t)}"`); };
 function standZeigen() { const [k, t] = stand(); for (const w of ui.querySelectorAll('.wolke')) { w.className = 'rund wolke ' + k; w.ariaLabel = w.title = t; } const f = $('#fortschritt'); f.textContent = fortschritt; f.classList.toggle('an', !!fortschritt && !fotos.size); } // Text nur beim allerersten Laden, sonst pulsiert der Punkt an der Wolke
@@ -184,9 +220,11 @@ function leisteMarkieren() {
   const l = $('.leiste', ui), i = NR(tab); if (!l) return; if (l !== leisteAlt) { l.style.setProperty('--i', leisteAlt ? leisteI : i); if (leisteAlt) l.firstElementChild.getBoundingClientRect(); leisteAlt = l; }
   l.style.setProperty('--i', i); leisteI = i; for (const b of l.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.v === tab);
 }
-const filterKnopf = (b) => { const n = anzahl(b); return B('filter', b, I.filter + (n ? `<em>${n}</em>` : ''), 'rund' + (n ? ' aktiv' : ''), `aria-label="${n ? 'Filter, ' + n + ' aktiv' : 'Filtern'}"`); }, einstKnopf = () => B('einst', '', I.rad, 'rund', 'aria-label="Einstellungen"');
+const filterKnopf = (b) => { const n = anzahl(b); return B('filter', b, I.filter + (n ? `<em>${n}</em>` : ''), 'rund' + (n || sorte[b] ? ' aktiv' : ''), `aria-label="${n ? 'Filter, ' + n + ' aktiv' : 'Filtern'}"`); }, einstKnopf = () => B('einst', '', I.rad, 'rund', 'aria-label="Einstellungen"');
 const nichts = (b) => `<p class="satz">Nichts passt zu diesem Filter.</p>${B('fleer', b, 'Filter zurücksetzen', 'neben')}`;
-const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), rueckKnopf = () => verlauf.some(anders) ? B('vorher', '', I.zurueck + 'Rückgängig', 'leeren glas') : '';
+const lookName = () => jetzt()?.name || (Object.keys(sauber(an)).length ? 'Neue Kombination' : 'Kleiderschrank'), rueckKnopf = () => {
+  const zurueck = verlauf.some(anders), etwas = Object.keys(sauber(an)).length > 0, da = etwas && istGetragen(heute(), ''); if (!zurueck && !etwas) return '';
+  return `<div class="ueber">${zurueck ? B('vorher', '', I.zurueck + (breit || !etwas ? 'Rückgängig' : ''), 'leeren glas' + (breit || !etwas ? '' : ' nursymbol'), 'aria-label="Rückgängig"') : ''}${etwas ? B('heute', '', da ? I.haken + 'Getragen' : 'Heute getragen', 'leeren glas trugknopf' + (da ? ' da' : ''), `aria-label="${da ? 'Heute getragen, Eintrag entfernen' : 'Als heute getragen eintragen'}" ${P(da)}`) : ''}</div>`; };
 // Horizontaler Reiter mit Liste
 const balken = () => `<div class="balken reihe glas"><i class="feld"></i>${[{ id: 'Outfits', name: 'Outfits' }, ...kats()].map((k) => B('kat', k.id, esc(k.name), '', P(kat === k.id))).join('')}</div>`;
 function auswahl() {
@@ -198,12 +236,12 @@ function auswahl() {
 }
 // Vergleich: vWahl sammelt zwei Outfits, vgl ist die offene Vergleichsseite
 let vWahl = null, vgl = null; const vListe = () => outfits().filter((o) => Object.keys(sauber(o.an)).length);
-const vKnopf = () => vListe().length > 1 ? B('vstart', '', I.vergleich, 'rund', 'aria-label="Outfits vergleichen"') : '', outfitKnoepfe = () => vWahl ? B('vab', '', 'Abbrechen', 'kopfsichern') : vKnopf() + filterKnopf('outfits');
+const vKnopf = () => vListe().length > 1 ? B('vstart', '', I.vergleich, 'rund', 'aria-label="Outfits vergleichen"') : '', outfitKnoepfe = () => vWahl ? B('vab', '', 'Abbrechen', 'kopfsichern') : B('kal', '', I.kalender, 'rund', 'aria-label="Trage-Kalender"') + vKnopf() + filterKnopf('outfits');
 const vLos = () => vWahl ? `<div class="vunten">${B('vlos', '', 'Vergleichen', 'haupt', vWahl.length < 2 ? 'disabled' : '')}</div>` : '';
 const vGitter = () => { const l = vListe().filter((o) => ok(o, 'outfits') || vWahl.includes(o.id)); return `<h3>${vWahl.length === 2 ? 'Bereit zum Vergleichen' : vWahl.length ? 'Noch ein Outfit antippen' : 'Zwei Outfits antippen'}</h3><div class="gitter">${l.map((o) => { const n = vWahl.indexOf(o.id) + 1; return `<div class="karte glas${n ? ' an' : ''}">${B('vwahl', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span><i class="vnr">${n || ''}</i>`, 'wahl', P(!!n))}</div>`; }).join('')}</div>`; };
-const outfitGitter = () => { if (vWahl) return vGitter(); const l = outfits().filter((o) => ok(o, 'outfits')); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b><span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : anzahl('outfits') ? nichts('outfits') : '<p class=\"satz\">Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.</p>'; };
+const outfitGitter = () => { if (vWahl) return vGitter(); const l = sortiert(outfits().filter((o) => ok(o, 'outfits')), 'outfits'); return l.length ? `<div class="gitter">${l.map((o) => `<div class="karte glas${gleich(o.an, an) ? ' an' : ''}">${B('outfit', o.id, `${vorschauImg(outfitTeile(o), 'bild')}<b>${esc(o.name)}</b>${oft(outfitTage(o))}<span>${tg(o)}</span>`, 'wahl', P(gleich(o.an, an)))}${B('aendern', o.id, I.mehr, 'mehr', `aria-label="${esc(o.name)} bearbeiten"`)}</div>`).join('')}</div>` : anzahl('outfits') ? nichts('outfits') : '<p class=\"satz\">Noch keine Outfits. Zieh im Tab «Anziehen» etwas an und speichere es.</p>'; };
 const neuListe = () => { const v = vorschlaege(); return !v.length || anzahl('schrank') ? '' : `<h3>${v.length === 1 ? '1 neues Teil' : v.length + ' neue Teile'}</h3><div class="gruppe glas">${v.map(([a, b]) => B('neu', a.id, `<img src="${a.klein}" alt=""><b>${esc(schoenerName(a.name) || einzahl(katFuer(a.form.kat)))}</b><span>${b ? 'Vorne und hinten' : 'Nur ein Foto'}</span>`, 'teil')).join('')}${v.length > 1 ? B('alleNeu', '', 'Alle übernehmen', 'haupt breitknopf') : ''}</div>`; };
-const schrankListe = () => { const l = teile(), g = kats().map(({ id: k, name }) => { const q = l.filter((t) => t.kat === k && ok(t, 'schrank')); return q.length ? `<h3>${esc(name)}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b><span>${tg(t)}</span>`, 'teil', P(an[platz(t.kat)] === t.id))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (anzahl('schrank') ? nichts('schrank') : vorschlaege().length ? '' : '<p class=\"satz\">Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.</p>')); };
+const schrankListe = () => { const l = sortiert(teile(), 'schrank'), g = kats().map(({ id: k, name }) => { const q = l.filter((t) => t.kat === k && ok(t, 'schrank')); return q.length ? `<h3>${esc(name)}</h3><div class="gruppe glas">${q.map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><b>${esc(t.name)}</b>${oft(teilTage(t.id))}<span>${tg(t)}</span>`, 'teil', P(an[platz(t.kat)] === t.id))).join('')}</div>` : ''; }).join(''); return neuListe() + (g || (anzahl('schrank') ? nichts('schrank') : vorschlaege().length ? '' : '<p class=\"satz\">Lege Fotos in Google Drive in den Ordner «Kleiderschrank» und tippe dann oben auf die Wolke.</p>')); };
 
 function seite() {
   if (!fotos.size && !drive.verbunden()) return `<div class="willkommen"><section class="glas"><h1>Kleiderschrank</h1><p>Verbinde dich mit Google, damit deine Fotos aus dem Drive-Ordner «Kleiderschrank» erscheinen. Die App liest sie nur und verändert sie nie.</p>${B('wolke', '', 'Mit Google verbinden', 'haupt')}</section></div>`;
@@ -212,7 +250,7 @@ function seite() {
     const kopf = `<header class="kopf"><h1>Kleiderschrank</h1>${leiste()}${tab === 'anziehen' ? '' : tab === 'outfits' ? outfitKnoepfe() : filterKnopf(tab)}${tab === 'schrank' ? einstKnopf() : ''}${wolke()}</header>`;
     if (tab !== 'anziehen') return `${kopf}<div class="mitte"><div class="buehne"></div><div class="weit">${rest(tab)}</div></div>`;
     const j = jetzt();
-    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${rueckKnopf()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
+    return `${kopf}${balken()}<div class="mitte">${auswahl().html}<div class="buehne">${rueckKnopf()}</div>${etwas ? `<aside class="trag glas scroll"><h2>${esc(lookName())}</h2><p>${j ? tg(j) : 'Noch nicht gespeichert'}</p>${j ? oft(outfitTage(j)) : ''}${ZONEN.map((z) => T(an[z])).filter(Boolean).map((t) => B('teil', t.id, `<img src="${bildVon(t)}" alt=""><div><b>${esc(t.name)}</b><span>${tg(t)}</span></div>`, 'zeile')).join('')}<div class="knoepfe">${j ? B('aendern', j.id, 'Bearbeiten', 'haupt') : B('speichern', '', 'Outfit speichern', 'haupt')}</div></aside>` : '<div class="freiraum"></div>'}</div>`;
   }
   return null; // Handy: drei Seiten nebeneinander, siehe handySeite
 }
@@ -293,6 +331,7 @@ function feldSetzen(vor) {
   if (neu) feldBis = jetzt + 300; for (const a of f.getAnimations()) a.cancel();
   f.animate([{ left: vor.l + 'px', width: vor.w + 'px' }, { left: l + 'px', width: w + 'px' }], { duration: Math.max(60, feldBis - jetzt), easing: neu ? 'cubic-bezier(.4,0,.2,1)' : 'ease-out' });
 }
+let gezeichnet = '';
 function zeichnen() {
   if (wischt) { nachholen = true; return; } nachholen = false; // nie unter dem wischenden Finger neu zeichnen
   const fok = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.v] : null;
@@ -307,7 +346,7 @@ function zeichnen() {
   }
   if (fok && !document.activeElement?.dataset?.a) [...ui.querySelectorAll('button')].find((b) => b.dataset.a === fok[0] && b.dataset.v === fok[1] && !b.closest('[inert]'))?.focus({ preventScroll: true });
   app.classList.toggle('waehlt', !!vWahl); if (vgl && !vgl.paar.every((id) => vListe().some((o) => o.id === id))) { vgl = null; vglZeigen(); }
-  leisteMarkieren(); feldSetzen(feldVor); lage(); standZeigen(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
+  leisteMarkieren(); feldSetzen(feldVor); lage(); standZeigen(); kalZeigen(); gezeichnet = heute(); if (einstOffen && !/INPUT/.test(document.activeElement?.tagName)) einstZeigen();
 }
 function lage() {
   const b = $('.buehne', ui); A.zeigen(!!b); if (!b) return;
@@ -315,13 +354,14 @@ function lage() {
   // Am Handy nutzt der Avatar die Breite bis fast an den Bildschirmrand
   const oben = tab === 'anziehen' || !breit ? 58 : 0, pf = Math.min(h - 6 - oben, breit ? w / .58 : (w + 8) / .47), cx = (x + w / 2 + (breit ? 0 : 3)) / W, cy = (y + h - 6 - pf / 2 - (h - 6 - oben - pf) * (breit ? .5 : .35)) / H;
   A.buehne(W, H, { cx, cy, h: pf / H });
-  const l = $('.leeren', b); if (l) { l.style.left = cx * W - x + 'px'; l.style.top = cy * H - y - pf / 2 - 56 + 'px'; }
+  const l = $('.ueber', b); if (l) { l.style.left = cx * W - x + 'px'; l.style.top = cy * H - y - pf / 2 - 56 + 'px'; }
   // Nur auf der Figur selbst wird gedreht, daneben lässt sich der Tab wischen
   const g = $('.griff', b); if (g) { const gw = pf * .32; g.style.cssText = `left:${cx * W - x - gw / 2}px;width:${gw}px;top:${cy * H - y - pf / 2}px;height:${pf}px`; }
 }
 
 // ── Blätter ──
 const chips = (l, ist, akt) => `<div class="chips">${l.map((x) => B(akt, x.id, esc(x.name), 'chip' + farbKl(x), P(ist(x.id)) + farbStil(x))).join('')}</div>`, tagWahl = (ist, akt) => anlaesse().length ? `<h3>Anlässe</h3>${chips(anlaesse(), ist, akt)}` : ''; // neue Anlässe nur in den Einstellungen
+const tageListe = (l) => `<h3>Getragen</h3><div class="tage"><b>${oftText(l)}</b>${l.slice(0, 12).map((d) => B('ktag', d, datumKurz(d), 'tagpille', `aria-label="${datumLang(d)} im Kalender zeigen"`)).join('')}${l.length > 12 ? `<span>und ${l.length - 12} weitere</span>` : ''}</div>`;
 // Grossansicht über dem Blatt: Vorder- und Rückseite wie eine Karte, antippen oder ziehen dreht sie um. Sie bleibt beim
 // Neuzeichnen des Blatts stehen, solange die Fotos dieselben sind. Zuerst das kleine Bild, dann das scharfe vom Gerät.
 const grossKey = (t) => [t.vorne, t.hinten].join('|');
@@ -340,14 +380,18 @@ function zeigeBlatt() {
   if (form.art === 'teil') {
     const t = form.t, frei = freieFotos().filter((f) => f.id !== t.vorne && f.id !== t.hinten);
     h = `<input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
-      <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${tagWahl((x) => t.tags.includes(x), 'ftag')}
+      <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${tagWahl((x) => t.tags.includes(x), 'ftag')}${form.id ? tageListe(teilTage(form.id)) : ''}
       ${t.hinten ? `<h3>Fotos</h3><div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
       <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben loeschrot') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
   } else if (form.art === 'filter') {
     const b = form.tab, f = filter[b], n = (b === 'schrank' ? teile() : outfits()).filter((x) => ok(x, b)).length, was = b === 'schrank' ? (n === 1 ? 'Teil' : 'Teile') : n === 1 ? 'Outfit' : 'Outfits';
-    h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}<div class="knoepfe">${anzahl(b) ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
-  } else h = `<div class="btitel"><h2>${form.id ? 'Outfit bearbeiten' : 'Outfit speichern'}</h2>${zu}</div><p>${ZONEN.map((z) => T((form.id ? daten.outfits[form.id].an : an)[z])?.name).filter(Boolean).map(esc).join(', ')}</p><input id="oname" aria-label="Name des Outfits" placeholder="Name, z. B. Abendessen" maxlength="60" value="${esc(form.name)}" autocomplete="off">${tagWahl((x) => form.tags.includes(x), 'ftag')}<div class="knoepfe">${form.id ? B('loeschen', form.id, form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') : ''}${B('sichern', '', 'Speichern', 'haupt')}</div>`;
-  const alt = $('.gross', blatt); blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter' }[form.art] || 'Outfit speichern'}">${h}</section>`;
+    h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}<h3>Sortieren</h3><div class="chips">${SORTEN.map(([v, n]) => B('sorte', v, n, 'chip', P((sorte[b] || '') === v))).join('')}</div><div class="knoepfe">${anzahl(b) || sorte[b] ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
+  } else if (form.art === 'wann') {
+    const q = quelle(form.v); h = `<div class="btitel"><h2>Wann getragen?</h2>${zu}</div><p>${esc(q.name || eintragWas({ an: q.an, namen: {} }).join(', '))}</p><div class="chips">${[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = vorTagen(n), da = istGetragen(d, form.v); return B('wtag', d, (da ? I.haken : '') + (n ? n === 1 ? 'Gestern' : tagDatum(d).toLocaleDateString('de-CH', { weekday: 'long' }) : 'Heute'), 'chip tagchip', P(da)); }).join('')}</div><h3>Anderes Datum</h3><div class="knoepfe datumzeile"><input id="wdatum" type="date" aria-label="Datum" max="${heute()}" value="${form.datum || vorTagen(7)}">${B('wdatum', '', 'Eintragen', 'haupt')}</div>`;
+  } else if (form.art === 'dazu') {
+    const akt = Object.keys(sauber(an)).length && !jetzt(); h = `<div class="btitel"><h2>${esc(datumLang(form.tag))}</h2>${zu}</div><p>Was hast du getragen?</p><div class="dazu">${akt ? B('dazu', '', `${vorschauImg(ZONEN.map((z) => T(an[z])))}<b>Aktuell am Avatar</b>`, '', P(istGetragen(form.tag, ''))) : ''}${vListe().map((o) => B('dazu', o.id, `${vorschauImg(outfitTeile(o))}<b>${esc(o.name)}</b>`, '', P(istGetragen(form.tag, o.id)))).join('') || (akt ? '' : '<p>Speichere zuerst ein Outfit oder zieh dem Avatar etwas an.</p>')}</div>`;
+  } else h = `<div class="btitel"><h2>${form.id ? 'Outfit bearbeiten' : 'Outfit speichern'}</h2>${zu}</div><p>${ZONEN.map((z) => T((form.id ? daten.outfits[form.id].an : an)[z])?.name).filter(Boolean).map(esc).join(', ')}</p><input id="oname" aria-label="Name des Outfits" placeholder="Name, z. B. Abendessen" maxlength="60" value="${esc(form.name)}" autocomplete="off">${tagWahl((x) => form.tags.includes(x), 'ftag')}${form.id ? `${tageListe(outfitTage({ ...daten.outfits[form.id], id: form.id }))}<div class="chips">${B('heute', form.id, (istGetragen(heute(), form.id) ? I.haken : '') + 'Heute getragen', 'chip tagchip', P(istGetragen(heute(), form.id)))}${B('wann', form.id, 'Anderer Tag', 'chip')}</div>` : ''}<div class="knoepfe">${form.id ? B('loeschen', form.id, form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') : ''}${B('sichern', '', 'Speichern', 'haupt')}</div>`;
+  const alt = $('.gross', blatt); blatt.innerHTML = `<section role="dialog" aria-modal="true" aria-label="${{ teil: 'Teil bearbeiten', filter: 'Filter', wann: 'Wann getragen', dazu: 'Outfit eintragen' }[form.art] || 'Outfit speichern'}">${h}</section>`;
   if (form.art !== 'teil') return; const gleiche = alt?.dataset.key === grossKey(form.t); if (!gleiche) wendung = 0; blatt.prepend(gleiche ? alt : grossBauen(form.t)); seiteZeigen();
 }
 // Gesten im Teil-Blatt: Bild seitlich ziehen oder antippen dreht um, nach unten wischen schliesst. Im Fenster darunter
@@ -424,6 +468,21 @@ function vSchieben(x) { vgl.x = Math.max(6, Math.min(94, x)); $('.vbuehne', vSei
   addEventListener('pointerup', (e) => { if (x0 === null || !e.isPrimary) return; const d = e.clientX - x0; x0 = null; if (vgl?.art === 'zwei' && Math.abs(d) > 40) { vgl.hinten = !vgl.hinten; vglZeigen(); } });
   addEventListener('pointercancel', () => { x0 = null; }); }
 
+// Trage-Kalender: ein Monat mit kleinem Avatar je Tag, darunter der gewählte Tag
+const kSeite = $('#kal'); let kal = null; // { monat: 'JJJJ-MM', tag: 'JJJJ-MM-TT' }
+function kalZeigen() {
+  if (!kal && kSeite.inert) return; kSeite.classList.toggle('an', !!kal); kSeite.inert = !kal; ui.inert = !!kal || !!vgl || einstOffen; if (!kal) return;
+  const [j, m] = kal.monat.split('-').map(Number), erster = new Date(j, m - 1, 1, 12), leer = (erster.getDay() + 6) % 7, zahl = new Date(j, m, 0).getDate(), { tage } = tragStand(), h = heute();
+  const zellen = Array.from({ length: zahl }, (_, i) => { const d = `${kal.monat}-${String(i + 1).padStart(2, '0')}`, l = tage.get(d) || [], x = l.at(-1); return B('ktag', d, `<i>${i + 1}</i>${x ? vorschauImg(eintragTeile(x)) : ''}${l.length > 1 ? `<em>${l.length}</em>` : ''}`, 'ktag' + (d === h ? ' heute' : ''), `aria-label="${datumLang(d)}, ${l.length ? l.length + (l.length > 1 ? ' Einträge' : ' Eintrag') : 'nichts eingetragen'}" ${P(d === kal.tag)} ${d > h ? 'disabled' : ''}`); }).join('');
+  const l = tage.get(kal.tag) || [];
+  fuelle(kSeite, `<div class="kinnen scroll"><header><h2>${esc(erster.toLocaleDateString('de-CH', { month: 'long', year: 'numeric' }))}</h2>${B('kmonat', '-1', I.l, 'rund', 'aria-label="Voriger Monat"')}${B('kmonat', '1', I.r, 'rund', `aria-label="Nächster Monat" ${kal.monat >= h.slice(0, 7) ? 'disabled' : ''}`)}${B('kzu', '', I.zu, 'rund', 'aria-label="Schliessen"')}</header>
+    <div class="kspalten"><div class="kgitter glas">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((x) => `<b>${x}</b>`).join('')}${'<span></span>'.repeat(leer)}${zellen}</div>
+    <section class="kdetail glas"><h3>${esc(datumLang(kal.tag))}</h3>${l.map((x) => { const o = eintragOutfit(x), was = eintragWas(x).join(', '), name = o?.name || x.name; return `<div class="kzeile">${vorschauImg(eintragTeile(x))}<div><b>${esc(name || was)}</b>${name ? `<span>${esc(was)}</span>` : ''}</div>${B('kweg', x.id, I.korb, 'eknopf', `aria-label="Eintrag ${esc(name || was)} entfernen"`)}</div>`; }).join('') || '<p>Nichts eingetragen</p>'}${B('kdazu', kal.tag, l.length ? 'Weiteres Outfit eintragen' : 'Outfit eintragen', 'haupt')}</section></div></div>`);
+}
+const kMonat = (d) => { const [j, m] = kal.monat.split('-').map(Number), n = tagText(new Date(j, m - 1 + d, 1, 12)).slice(0, 7), h = heute(); if (n > h.slice(0, 7)) return; kal = { monat: n, tag: n === h.slice(0, 7) ? h : [...tragStand().tage.keys()].filter((x) => x.startsWith(n)).sort().pop() || n + '-01' }; };
+{ let p = null; kSeite.addEventListener('pointerdown', (e) => { p = e.isPrimary && e.target.closest('.kgitter') ? [e.clientX, e.clientY] : null; }); addEventListener('pointercancel', () => { p = null; }); // seitlich wischen wechselt den Monat
+  addEventListener('pointerup', (e) => { if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p = null; if (kal && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { kMonat(dx < 0 ? 1 : -1); kalZeigen(); } }); }
+
 const einst = $('#einst'); let einstOffen = false, sicher = '', neueStelle = 'oben', farbeOffen = '';
 function einstZeigen() {
   einst.classList.toggle('an', einstOffen); einst.inert = !einstOffen; ui.inert = einstOffen; if (!einstOffen) { sicher = farbeOffen = ''; return; }
@@ -454,11 +513,15 @@ function aufnehmen(t) { const id = 't' + [t.vorne, t.hinten].filter(Boolean).sor
 const zuTeil = (id) => { $('#hinweis').classList.remove('an'); form = { art: 'teil', id, t: structuredClone(T(id)) }; };
 const TUN = {
   tab(v) { if (tab === v && !breit) $(`.tabseite[data-tab=${v}] .inhalt`)?.scrollTo({ top: 0, behavior: 'smooth' }); clearTimeout(ruheUhr); wischt = false; tabSetzen(v); }, kat(v) { kat = v; },
-  filter(v) { form = { art: 'filter', tab: v }; }, fkats(v) { const f = filter[form.tab]; f.kats = umschalten(f.kats, v); }, fanl(v) { const f = filter[form.tab]; f.anl = umschalten(f.anl, v); }, fleer(v) { filter[v] = { anl: [], kats: [] }; },
+  filter(v) { form = { art: 'filter', tab: v }; }, fkats(v) { const f = filter[form.tab]; f.kats = umschalten(f.kats, v); }, fanl(v) { const f = filter[form.tab]; f.anl = umschalten(f.anl, v); }, fleer(v) { filter[v] = { anl: [], kats: [] }; if (form) { sorte = { ...sorte, [v]: '' }; schreibe('ks_sorte', sorte); } },
   vstart() { vWahl = []; if (breit) return; $('.tabseite[data-tab=outfits] .inhalt')?.scrollTo({ top: 0 }); }, vab() { vWahl = null; },
   vwahl(v) { vWahl = vWahl.includes(v) ? vWahl.filter((x) => x !== v) : [...vWahl.slice(-1), v]; }, vlos() { if (vWahl?.length !== 2) return; vgl = { paar: vWahl, art: lies('ks_vergleich', 'zwei') === 'schieber' ? 'schieber' : 'zwei', hinten: false, x: 50 }; vWahl = null; vglZeigen(); },
   vzu() { vgl = null; vglZeigen(); }, vtausch() { vgl.paar = [...vgl.paar].reverse(); vglZeigen(); }, vseite(v) { vgl.hinten = v === 'h'; vglZeigen(); }, vart(v) { vgl.art = v; schreibe('ks_vergleich', v); vglZeigen(); },
   vnach(v) { const [i, d] = v.split(':').map(Number), l = vListe().map((o) => o.id); if (l.length < 3) return melde('Speichere mehr Outfits, um hier zu wechseln'); let n = l.indexOf(vgl.paar[i]); do n = (n + d + l.length) % l.length; while (l[n] === vgl.paar[1 - i]); vgl.paar = vgl.paar.map((x, k) => k === i ? l[n] : x); vglZeigen(); },
+  heute(v) { eintragen(heute(), v, true); }, wann(v) { form = { art: 'wann', v, vor: form }; }, wtag(v) { eintragen(v, form.v); }, wdatum() { const d = $('#wdatum').value; if (!d) return melde('Wähle zuerst ein Datum'); if (istGetragen(d, form.v)) return melde('An diesem Tag schon eingetragen'); eintragen(d, form.v); if (d <= heute()) form = form.vor || null; },
+  sorte(v) { sorte = { ...sorte, [form.tab]: v }; schreibe('ks_sorte', sorte); },
+  kal() { const h = heute(); kal = { monat: h.slice(0, 7), tag: h }; kSeite.inert = false; const s = $('.kinnen', kSeite); if (s) s.scrollTop = 0; }, kzu() { kal = null; }, kmonat(v) { kMonat(Number(v)); }, ktag(v) { form = null; kal = { monat: v.slice(0, 7), tag: v }; kSeite.inert = false; },
+  kweg(v) { austragen(v); }, kdazu(v) { form = { art: 'dazu', tag: v }; }, dazu(v) { eintragen(form.tag, v); form = null; },
   einst() { einstOffen = true; einstZeigen(); $('.escroll').scrollTop = 0; versionPruefen(); }, aktualisieren() { aktualisieren(); }, ezu() { document.activeElement?.blur?.(); einstOffen = false; einstZeigen(); }, estelle(v) { neueStelle = v; einstZeigen(); },
   efarbe(v) { farbeOffen = farbeOffen === v ? '' : v; einstZeigen(); }, efwahl(v) { const [n, id] = trenne(v), { farbe: _, ...x } = daten.anl[id]; merke('anl', id, n ? { ...x, farbe: n } : x); farbeOffen = ''; einstZeigen(); },
   ehoch(v) { const [k, id] = trenne(v), l = k === 'kats' ? kats() : liste(k), i = l.findIndex((x) => x.id === id); if (i < 1) return; [l[i - 1], l[i]] = [l[i], l[i - 1]]; l.forEach(({ id: n }, ord) => { if (daten[k][n].ord !== ord) merke(k, n, { ...daten[k][n], ord }); }); sicher = ''; einstZeigen(); },
@@ -476,7 +539,7 @@ const TUN = {
   neu(v) { const p = vorschlaege().find(([a]) => a.id === v); if (p) form = { art: 'teil', t: entwurf(p) }; },
   alleNeu() { const l = [...vorschlaege()]; for (const p of l) aufnehmen(entwurf(p)); ankleiden(true); melde(l.length + ' Teile sind im Schrank'); },
   aufnehmen() { const t = form.t; aufnehmen(t); form = null; ankleiden(true); melde('«' + (t.name.trim() || einzahl(t.kat)) + '» ist im Schrank'); },
-  teil(v) { zuTeil(v); }, zu() { form = null; },
+  teil(v) { zuTeil(v); }, zu() { form = form.vor || null; },
   tausch() { [form.t.vorne, form.t.hinten] = [form.t.hinten, form.t.vorne]; teilMerken(); }, hinten(v) { form.t.hinten = v || null; teilMerken(); },
   seite(v) { const h = Math.abs(Math.round(wendung / 180)) % 2 === 1; if ((v === 'hinten') !== h) wendung += h ? -180 : 180; },
   loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id, vor = daten.teile[id], anVor = an, { vorne, hinten } = vor; merke('teile', id, { weg: true, vorne, hinten }); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null;
@@ -495,13 +558,19 @@ const TUN = {
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (e.target === blatt) { form = null; zeigeBlatt(); return; } if (!b) return; const vor = form; TUN[b.dataset.a](b.dataset.v); zeichnen(); if (form || vor) { const st = $('section', blatt)?.scrollTop; zeigeBlatt(); if (vor && form) { const s = $('section', blatt); s.style.animation = 'none'; s.scrollTop = st; } } aufleuchten(b.dataset.a, b.dataset.v); });
 // Nach dem Neuzeichnen dasselbe Element wiederfinden und kurz aufleuchten lassen
-function aufleuchten(a, v) { if (['kat', 'seite', 'tab', 'vseite', 'vart'].includes(a)) return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
-document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
+function aufleuchten(a, v) { if (['kat', 'seite', 'tab', 'vseite', 'vart', 'ktag', 'kmonat'].includes(a)) return; const n = [...app.querySelectorAll('button[data-a]')].filter((x) => x.dataset.a === a && x.dataset.v === v && !x.closest('[inert]')).pop(); if (!n) return; n.classList.add('tipp'); n.addEventListener('animationend', () => n.classList.remove('tipp'), { once: true }); }
+document.addEventListener('input', (e) => { if (e.target.id === 'oname') form.name = e.target.value; if (e.target.id === 'wdatum') form.datum = e.target.value; if (e.target.id === 'tname') { form.t.name = e.target.value; if (form.id) teilMerken(); } });
 document.addEventListener('submit', (e) => {
   e.preventDefault(); const k = e.target.dataset.neu, feld = k && $('#neu-' + k), name = feld?.value.trim(); if (!k) return; if (!name) return feld.focus();
   if (vergeben(k, name)) return melde('«' + name + '» gibt es schon'); neuerEintrag(k, name); feld.value = ''; feld.blur(); einstZeigen(); zeichnen(); melde('«' + name + '» hinzugefügt');
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } else if (vgl) TUN.vzu(); else if (vWahl) { vWahl = null; zeichnen(); } return; } if (vgl) { if (vgl.art === 'schieber' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) vSchieben(vgl.x + (e.key === 'ArrowLeft' ? -4 : 4)); return; } if (!form && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (form) { form = null; zeigeBlatt(); } else if (einstOffen) { TUN.ezu(); } else if (kal) { kal = null; kalZeigen(); } else if (vgl) TUN.vzu(); else if (vWahl) { vWahl = null; zeichnen(); } return; } if (vgl) { if (vgl.art === 'schieber' && ['ArrowLeft', 'ArrowRight'].includes(e.key)) vSchieben(vgl.x + (e.key === 'ArrowLeft' ? -4 : 4)); return; } if (kal && !form && ['ArrowLeft', 'ArrowRight'].includes(e.key)) { kMonat(e.key === 'ArrowLeft' ? -1 : 1); kalZeigen(); return; } if (!form && !kal && !einstOffen && A && !/INPUT/.test(e.target.tagName) && ['ArrowLeft', 'ArrowRight'].includes(e.key)) A.stoss(e.key === 'ArrowLeft' ? -.5 : .5); });
+// «Heute getragen» gedrückt halten (am Laptop Rechtsklick): Tag wählen. Der Klick nach dem Loslassen zählt dann nicht.
+{ let uhrLang = 0, war = false, von = null; const auf = (b) => { war = true; TUN.wann(b.dataset.v); zeigeBlatt(); }, stopp = () => clearTimeout(uhrLang);
+  document.addEventListener('pointerdown', (e) => { war = false; stopp(); const b = e.target.closest('[data-a=heute]'); if (!b || e.button) return; von = [e.clientX, e.clientY]; uhrLang = setTimeout(() => auf(b), 500); }, true);
+  document.addEventListener('pointermove', (e) => { if (von && Math.hypot(e.clientX - von[0], e.clientY - von[1]) > 10) stopp(); }); for (const n of ['pointerup', 'pointercancel']) document.addEventListener(n, stopp, true);
+  document.addEventListener('contextmenu', (e) => { const b = e.target.closest('[data-a=heute]'); if (!b) return; e.preventDefault(); stopp(); if (!war) auf(b); war = false; });
+  document.addEventListener('click', (e) => { if (war) { war = false; e.stopPropagation(); e.preventDefault(); } }, true); }
 let zug = null; ui.addEventListener('pointerdown', (e) => { if (e.target.closest('button') || !e.target.closest(breit ? '.buehne' : '.griff')) return; zug = e.clientX; A.halten(); e.target.setPointerCapture?.(e.pointerId); });
 addEventListener('pointermove', (e) => { if (zug === null) return; A.drehen((e.clientX - zug) * .011); zug = e.clientX; }); for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { zug = null; });
 // Statusleiste: iOS legt beim Anlegen des Symbols fest, ob sie durchsichtig ist (black-translucent), die Seite kann das später nicht ändern.
@@ -516,7 +585,7 @@ function hoehe() {
 }
 hoehe(); addEventListener('resize', hoehe); setTimeout(hoehe, 2600);
 new ResizeObserver(() => { hoehe(); zeichnen(); }).observe(app);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !bereit) return; standZeigen(); if (drive.verbunden() && Date.now() - letzterSync > 60000) allesHolen(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible' || !bereit) return; if (gezeichnet !== heute()) zeichnen(); standZeigen(); if (drive.verbunden() && Date.now() - letzterSync > 60000) allesHolen(); });
 
 // ── Start ──
 try { sessionStorage.removeItem('ks_zugang'); } catch { /* egal */ }
