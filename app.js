@@ -1,8 +1,8 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=15';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=15';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=15';
-import * as drive from './drive.js?v=15';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=16';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName } from './foto.js?v=16';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=16';
+import * as drive from './drive.js?v=16';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -33,7 +33,7 @@ const schreibe = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); }
 const texte = (l) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === 'string' && x).map((x) => x.slice(0, 40)))] : [];
 function pruefen(d) {
   const aus = { app: 'kleiderschrank', v: 1, teile: {}, outfits: {}, kats: {}, anl: {} }, zahl = (x) => Number.isFinite(x) ? x : 0, str = (x) => typeof x === 'string' ? x : '';
-  for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), neu: zahl(x.neu), t: zahl(x.t) };
+  for (const [id, x] of Object.entries(d?.teile || {})) if (x && typeof x === 'object') aus.teile[id] = x.weg ? { weg: true, vorne: str(x.vorne), hinten: str(x.hinten) || null, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', kat: str(x.kat) || 'T-Shirts', vorne: str(x.vorne), hinten: str(x.hinten) || null, tags: texte(x.tags), sitz: [0, 1, 2].map((i) => Math.max(-9, Math.min(9, zahl(x.sitz?.[i])))), neu: zahl(x.neu), t: zahl(x.t) };
   for (const [id, x] of Object.entries(d?.outfits || {})) if (x && typeof x === 'object') aus.outfits[id] = x.weg ? { weg: true, t: zahl(x.t) } : { name: str(x.name).slice(0, 60) || 'Ohne Name', tags: texte(x.tags), an: Object.fromEntries(ZONEN.filter((z) => typeof x.an?.[z] === 'string').map((z) => [z, x.an[z]])), neu: zahl(x.neu), t: zahl(x.t) };
   // Gelöschte Kategorien behalten Name und Stelle, falls ein anderes Gerät ihnen noch ein Teil zuordnet
   for (const k of ['kats', 'anl']) for (const [id, x] of Object.entries(d?.[k] || {})) if (x && typeof x === 'object') aus[k][id] = { name: str(x.name).slice(0, 40) || id, ord: zahl(x.ord), t: zahl(x.t), ...(k === 'kats' && { platz: STELLE[x.platz] ? x.platz : 'oben' }), ...(k === 'anl' && (Object.hasOwn(FARBTOENE, x.farbe) || x.farbe === 'oliv') && { farbe: x.farbe === 'oliv' ? 'gruen' : x.farbe }), ...(x.weg && { weg: true }) };
@@ -69,7 +69,8 @@ const platz = (k) => daten.kats[k]?.platz || 'oben', katName = (k) => daten.kats
 const farbStil = (a) => a.farbe ? ` style="--f:${FARBTOENE[a.farbe][1]}${FARBTOENE[a.farbe][2] ? ';--ft:var(--ink)' : ''}"` : '', farbKl = (a) => a.farbe ? ' farbig' : '';
 const katFuer = (k) => { const l = kats(); return (l.find((x) => x.id === k) || l.find((x) => x.platz === PLATZ0[k]) || l[0]).id; }, einzahl = (k) => EINZAHL[katName(k)] || katName(k);
 // Fotos, die noch zu keinem Teil gehören, als Vorschläge aus Vorder- und Rückseite
-const freieFotos = () => { const weg = new Set(eintraege('teile').flatMap((t) => [t.vorne, t.hinten])); return [...fotos.values()].filter((f) => f.form && !weg.has(f.id)); };
+// Gelöschte Teile merken sich ihre Fotos, damit diese nicht als neue Teile zurückkommen
+const freieFotos = () => { const weg = new Set(Object.values(daten.teile).flatMap((t) => [t.vorne, t.hinten])); return [...fotos.values()].filter((f) => f.form && !weg.has(f.id)); };
 let vorschlagStand = '', vorschlagListe = [];
 function vorschlaege() { const f = freieFotos(), s = f.map((x) => x.id + x.stand).sort().join(); if (s !== vorschlagStand) { vorschlagStand = s; vorschlagListe = paare(f); } return vorschlagListe; }
 function entwurf([v, h]) { const kat = katFuer(v.form.kat); let n = 1; const namen = new Set(eintraege('teile').map((t) => t.name)), basis = schoenerName(v.name); let name = basis || einzahl(kat) + ' 1'; while (namen.has(name)) name = (basis || einzahl(kat)) + ' ' + ++n; return { name, kat, vorne: v.id, hinten: h?.id || null, tags: [], sitz: [0, 0, 0] }; }
@@ -317,7 +318,7 @@ function zeigeBlatt() {
     h = `<input id="tname" aria-label="Name des Teils" placeholder="Name, z. B. Basic-Tee" maxlength="60" value="${esc(t.name)}" autocomplete="off">
       <h3>Kategorie</h3>${chips(kats(), (x) => t.kat === x, 'fkat')}${tagWahl((x) => t.tags.includes(x), 'ftag')}
       ${t.hinten ? `<h3>Fotos</h3><div class="chips">${B('tausch', '', 'Vorne und hinten tauschen', 'chip')}${B('hinten', '', 'Rückseite entfernen', 'chip')}</div>` : frei.length ? `<h3>Rückseite wählen</h3><div class="reihe wahlreihe">${frei.map((f) => B('hinten', f.id, `<img src="${f.klein}" alt="${esc(f.name)}">`)).join('')}</div>` : ''}
-      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich entfernen' : 'Entfernen', 'neben') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
+      <div class="knoepfe">${form.id ? B('loesen', '', form.sicher ? 'Wirklich löschen' : 'Löschen', 'neben') + B('anzieh', form.id, an[platz(t.kat)] === form.id ? 'Fertig' : 'Anziehen', 'haupt') : B('aufnehmen', '', 'In den Schrank', 'haupt')}</div>`;
   } else if (form.art === 'filter') {
     const b = form.tab, f = filter[b], n = (b === 'schrank' ? teile() : outfits()).filter((x) => ok(x, b)).length, was = b === 'schrank' ? (n === 1 ? 'Teil' : 'Teile') : n === 1 ? 'Outfit' : 'Outfits';
     h = `<div class="btitel"><h2>${b === 'schrank' ? 'Kleider filtern' : 'Outfits filtern'}</h2>${zu}</div>${b === 'schrank' ? `<h3>Kategorien</h3>${chips(kats(), (x) => f.kats.includes(x), 'fkats')}` : ''}${tagWahl((x) => f.anl.includes(x), 'fanl')}<div class="knoepfe">${anzahl(b) ? B('fleer', b, 'Zurücksetzen', 'neben') : ''}${B('zu', '', n ? `${n} ${was} anzeigen` : 'Nichts gefunden', 'haupt')}</div>`;
@@ -409,7 +410,8 @@ const TUN = {
   teil(v) { zuTeil(v); }, zu() { form = null; },
   tausch() { [form.t.vorne, form.t.hinten] = [form.t.hinten, form.t.vorne]; teilMerken(); }, hinten(v) { form.t.hinten = v || null; teilMerken(); },
   seite(v) { const h = Math.abs(Math.round(wendung / 180)) % 2 === 1; if ((v === 'hinten') !== h) wendung += h ? -180 : 180; },
-  loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id; merke('teile', id, { weg: true }); daten.teile[id] = { weg: true, t: daten.teile[id].t }; schreibe('ks_daten', daten); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null; melde('Teil entfernt, das Foto bleibt in Drive'); },
+  loesen() { if (!form.sicher) { form.sicher = true; return; } const id = form.id, vor = daten.teile[id], anVor = an, { vorne, hinten } = vor; merke('teile', id, { weg: true, vorne, hinten }); an = sauber(an); schreibe('ks_an', an); ankleiden(); form = null;
+    melde('«' + vor.name + '» gelöscht', () => { merke('teile', id, vor); an = anVor; schreibe('ks_an', an); ankleiden(); zeichnen(); }); },
   speichern() { const j = jetzt(); if (j) return melde('Schon gespeichert als «' + j.name + '»'); form = { art: 'outfit', name: '', tags: [] }; },
   fkat(v) { form.t.kat = v; teilMerken(); }, ftag(v) { formTags((l) => umschalten(l, v)); },
   anzieh(v) { const z = platz(T(v).kat); if (an[z] !== v) { tragen({ ...an, [z]: v }); if (!breit) { kat = T(v).kat; fahre('anziehen'); } } form = null; },
