@@ -1,9 +1,9 @@
 // Kleiderschrank: Oberfläche und Zustand.
-import { stoffStarten } from './stoff.js?v=27';
-import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=27';
-import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=27';
-import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=27';
-import * as drive from './drive.js?v=27';
+import { stoffStarten } from './stoff.js?v=28';
+import { avatarStarten, kleidBauen, entsorgen } from './avatar.js?v=28';
+import { aufbereiten, alsBild, lage as passform, paare, schoenerName, offenMachen, aufklappen, oeffnungFinden, linien, HOEHEN } from './foto.js?v=28';
+import { speicherOeffnen, hole, alle, schluessel, lege, loesche } from './speicher.js?v=28';
+import * as drive from './drive.js?v=28';
 
 const $ = (s, e = document) => e.querySelector(s), app = $('#app'), ui = $('#ui'), blatt = $('#blatt');
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
@@ -307,7 +307,7 @@ minimieren(true);
 // Stofffarben: Jeansblau, Weinrot, Olivgrün, Cognac. Je dunkel und hell, dieselben wie --v1 und --v2 in style.css.
 const SEIDE = { anziehen: [[27, 47, 82], [91, 131, 184]], outfits: [[74, 15, 38], [178, 58, 88]], schrank: [[38, 53, 31], [125, 143, 78]], kalender: [[90, 42, 14], [201, 119, 47]] }, FARBEN = Object.fromEntries(Object.entries(SEIDE).map(([k, [f]]) => [k, f])), NR = (n) => TABS.findIndex(([v]) => v === n);
 let tabs = null, wischt = false, finger = false, nachholen = false, fahrt = 0, ruheUhr;
-const stoff = stoffStarten($('#stoff canvas'), TABS.map(([v]) => SEIDE[v]), () => einstOffen || !!vgl); if (!stoff) $('#stoff canvas').remove();
+const stoff = stoffStarten($('#stoff canvas'), TABS.map(([v]) => SEIDE[v])); if (!stoff) $('#stoff canvas').remove();
 function hintergrund(p) {
   p = Math.max(0, Math.min(TABS.length - 1, p)); stoff?.stelle(p); const i = Math.floor(p), j = Math.ceil(p), t = p - i, a = $('#ha'), b = $('#hb'), va = TABS[i][0], vb = TABS[j][0];
   if (a.dataset.tab !== va) a.dataset.tab = va; if (b.dataset.tab !== vb) b.dataset.tab = vb; b.style.opacity = t;
